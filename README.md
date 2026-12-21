@@ -23,7 +23,7 @@
 
 ## 功能
 
-- **监听 AstrBot**：通过 WebSocket 实时订阅 AstrBot 消息事件；安装时**优先探测本机**（`127.0.0.1:6185`），命中则默认监听本机，也支持云端 AstrBot。
+- **监听 AstrBot**：由配套转发插件在 AstrBot 内实时捕获消息事件并推送到桥接器（本机或云端）；启动时**优先探测本机**（`127.0.0.1:6185`），命中则默认监听本机。
 - **写入记忆宫殿**：把消息转换为记忆条目，经 dsh-engram 回环 API（`POST /api/engram/import`）落库，支持 `user` / `project` / `shared` 三种 scope 与五种 kind。
 - **配套转发插件**（可选）：附赠一个极小的 AstrBot 插件，从 AstrBot 内部把消息事件直推到桥接器，覆盖 AstrBot 外部接口无法触达的消息类型。
 - **兼容检测**：连接后检测 AstrBot 里的记忆相关插件（当前支持 Self Learning），见[兼容支持](#兼容支持)。
@@ -103,13 +103,13 @@ Remove-Item -Recurse _tmp
 ## 数据流
 
 ```
-AstrBot（本机/云端） ──WebSocket 消息事件──▶ 桥接器 ──转换·脱敏·scope 判定──▶ dsh-engram
-   （配套转发插件，可选） ──POST /api/memorybridge/ingest──▶ 桥接器        回环 POST /api/engram/import
+AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──▶ 桥接器 ──转换·脱敏·scope 判定──▶ dsh-engram
+                           （独立回环服务 127.0.0.1:5320）              （进程内 engram_save 工具）
 ```
 
-- **来源适配层**（`lib/astrbot-source.js`）：WebSocket 订阅 + 本机探测 + 断线重连；`POST /api/memorybridge/ingest` 作为统一 ingest 入口，也是后续接入 AstrBot 社区插件 / 其他消息源的兼容点。
+- **来源适配层**（`lib/astrbot-source.js`）：本机 AstrBot 探测（优先本机、命中默认本地）+ ingest 活跃度跟踪；`POST /api/memorybridge/ingest` 是统一 ingest 入口（配套插件经独立回环服务访问，免 DSH 鉴权），也是后续接入 AstrBot 社区插件 / 其他消息源的兼容点。
 - **桥接层**（`lib/bridge.js`）：消息 → 记忆内容转换、脱敏、scope / kind 判定、统计。
-- **写入层**（`lib/sink.js`）：构造 dsh-engram 的 `ExportData` 结构，回环写入 `/api/engram/import`。
+- **写入层**（`lib/sink.js`）：进程内调用 dsh-engram 的 `engram_save` 工具落库（免 HTTP 鉴权，工具内部已脱敏）。
 
 ## 兼容支持
 

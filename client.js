@@ -20,6 +20,7 @@ window.__ModuleLoader__.load({
       compat: '兼容插件', compatHint: '检测 AstrBot 里的记忆相关插件，为后续「记忆导入」预留扩展点', detected: '已检测到', supported: '支持列表',
       compatNone: '暂未检测到（需安装配套转发插件，且目标插件已装入 AstrBot）',
       selfBase: '回连地址（配套插件的 ingest_url）', selfBaseHint: '把此地址填入 AstrBot 侧配套插件的 ingest_url 配置',
+      ingestActive: '消息通道活跃，最近收到', ingestWaiting: '等待消息（需安装配套 AstrBot 转发插件）',
       settings: '记忆设置', scope: '落库范围', scopeUser: '私人宫殿', scopeProject: '项目宫殿', scopeShared: '共享暂存区',
       kind: '默认类型', kindFact: '事实', kindPreference: '偏好', kindDecision: '决策', kindEpisode: '情景', kindSkill: '技法',
       minConfidence: '置信度下限', redact: '入库前脱敏', redactHint: '清洗密钥、手机号、身份证等敏感信息',
@@ -43,6 +44,7 @@ window.__ModuleLoader__.load({
       compat: 'Compatible plugins', compatHint: 'Detect memory-related AstrBot plugins, an extension point for future memory import', detected: 'Detected', supported: 'Supported',
       compatNone: 'None detected yet (install the companion plugin and load the target plugin in AstrBot)',
       selfBase: 'Loopback URL (companion ingest_url)', selfBaseHint: 'Put this URL into the companion plugin\'s ingest_url setting on the AstrBot side',
+      ingestActive: 'Channel active, last message', ingestWaiting: 'Waiting for messages (install the companion AstrBot plugin)',
       settings: 'Memory settings', scope: 'Scope', scopeUser: 'User palace', scopeProject: 'Project palace', scopeShared: 'Shared staging',
       kind: 'Default kind', kindFact: 'Fact', kindPreference: 'Preference', kindDecision: 'Decision', kindEpisode: 'Episode', kindSkill: 'Skill',
       minConfidence: 'Min confidence', redact: 'Redact on ingest', redactHint: 'Strip keys, phone numbers, IDs before storing',
@@ -164,8 +166,7 @@ window.__ModuleLoader__.load({
       const st = s?.stats || {};
       const upd = s?.update || {};
       const recent = s?.recent || [];
-      const srcTone = src.connected ? 'ok' : (s?.config?.sourceMode === 'off' ? 'muted' : 'warn');
-      const mode = cfg.sourceMode || 'auto';
+      const srcTone = src.localDetected ? 'ok' : 'warn';
 
       function segRow(opts, value, setKey) {
         return opts.map(([val, labelKey]) => h('button', { key: val, type: 'button', disabled: Boolean(busy), style: S.seg(value === val, Boolean(busy)), onClick: () => { setDraft({ ...cfg, [setKey]: val }); } }, t(labelKey)));
@@ -177,18 +178,16 @@ window.__ModuleLoader__.load({
         h('div', { style: S.content },
           h('div', { style: S.header },
             h('div', { style: { minWidth: 0 } }, h('h2', { style: S.title }, t('title')), h('p', { style: S.subtitle }, t('subtitle'))),
-            h('span', { style: S.chip(srcTone) }, h('span', { style: S.dot(srcTone) }), src.connected ? t('connected') : mode === 'off' ? t('modeOff') : t('disconnected'))),
+            h('span', { style: S.chip(srcTone) }, h('span', { style: S.dot(srcTone) }), src.localDetected ? t('localDetected') : t('localNotDetected'))),
           // ── 连接 ──
           h('div', { style: S.card },
             h('div', { style: S.sectionHead }, h('span', { style: S.sectionTitle }, t('connection')),
-              h('span', { style: S.dot(src.localDetected ? 'ok' : 'warn') }, h('span', { style: { fontSize: 12, color: C.sub } }, src.localDetected ? t('localDetected') : t('localNotDetected')))),
-            h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, segRow(MODE_OPTS, mode, 'sourceMode')),
-            h('div', { style: S.field },
-              h('label', { style: S.label }, t('wsUrl') + ' · ' + t('wsUrlHint')),
-              h('input', { style: S.input, value: cfg.astrbotWsUrl || '', placeholder: 'ws://127.0.0.1:6185/api/message', onChange: (e) => set('astrbotWsUrl', e.target.value) })),
-            h('div', { style: S.field },
-              h('label', { style: S.label }, t('token') + ' · ' + t('tokenHint')),
-              h('input', { style: S.input, type: 'password', value: cfg.astrbotToken || '', placeholder: '（可选）', onChange: (e) => set('astrbotToken', e.target.value) })),
+              h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.sub } },
+                h('span', { style: S.dot(src.localDetected ? 'ok' : 'warn') }),
+                src.localDetected ? t('localDetected') : t('localNotDetected'))),
+            h('div', { style: { marginTop: 8, fontSize: 12.5, color: C.sub, display: 'flex', alignItems: 'center', gap: 7 } },
+              h('span', { style: S.dot(src.lastIngestAt ? 'ok' : 'muted') }),
+              src.lastIngestAt ? `${t('ingestActive')} ${clock(src.lastIngestAt)}` : t('ingestWaiting')),
             s?.selfBase ? h('div', { style: S.field },
               h('label', { style: S.label }, t('selfBase') + ' · ' + t('selfBaseHint')),
               h('input', { style: S.input, readOnly: true, value: `http://${s.selfBase}` })) : null,
@@ -278,6 +277,7 @@ window.__ModuleLoader__.load({
               upd.available ? h('button', { type: 'button', disabled: Boolean(busy), style: S.btn('primary', Boolean(busy)), onClick: () => act('applyUpdate') }, `${t('apply')} ${upd.latestTag}`) : null,
               h('a', { href: 'https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge', target: '_blank', rel: 'noopener noreferrer', style: { ...S.btn('secondary', false), textDecoration: 'none', display: 'inline-flex', alignItems: 'center' } }, t('repo'))),
             upd.error ? h('div', { style: S.note('bad') }, upd.error) : null,
+            upd.notes && !upd.error ? h('div', { style: S.note('info') }, upd.notes) : null,
             upd.manual ? h('div', { style: S.note('warn') },
               h('div', { fontWeight: 600 }, t('manualHint')),
               h('code', { style: { display: 'inline-block', marginTop: 6, padding: '4px 8px', borderRadius: 6, background: C.bg2, border: `1px solid ${C.border}`, fontFamily: 'ui-monospace, monospace', fontSize: 12 } }, upd.command || '')) : null)

@@ -23,7 +23,7 @@ Listen to AstrBot (local / cloud) in real time, convert messages into memory ent
 
 ## Features
 
-- **Listen to AstrBot**: subscribe to AstrBot message events over WebSocket; on startup it **probes the local instance first** (`127.0.0.1:6185`) and defaults to local when found, while also supporting a cloud AstrBot.
+- **Listen to AstrBot**: the companion forwarder captures message events inside AstrBot and pushes them to the bridge (local or cloud); on startup it **probes the local instance first** (`127.0.0.1:6185`) and defaults to local when found.
 - **Write to the memory palace**: converts messages into memory entries and writes them through the dsh-engram loopback API (`POST /api/engram/import`), supporting `user` / `project` / `shared` scopes and five kinds.
 - **Companion forwarder** (optional): a tiny AstrBot plugin that pushes message events from inside AstrBot to the bridge, covering message types the AstrBot external API cannot reach.
 - **Compat detection**: detects memory-related AstrBot plugins (Self Learning supported today), see [Compatibility](#compatibility).
@@ -103,13 +103,13 @@ Everything is editable from the panel ("Connection" / "Memory settings" / "Updat
 ## Data flow
 
 ```
-AstrBot (local/cloud) ──WebSocket message events──▶ bridge ──convert·redact·scope──▶ dsh-engram
-   (companion forwarder, optional) ──POST /api/memorybridge/ingest──▶ bridge        loopback POST /api/engram/import
+AstrBot (with companion forwarder) ──POST /api/memorybridge/ingest──▶ bridge ──convert·redact·scope──▶ dsh-engram
+                                  (standalone loopback 127.0.0.1:5320)       (in-process engram_save tool)
 ```
 
-- **Source layer** (`lib/astrbot-source.js`): WebSocket subscription + local probing + auto-reconnect; `POST /api/memorybridge/ingest` is the unified ingest entry and the extension point for future AstrBot community plugins / other message sources.
+- **Source layer** (`lib/astrbot-source.js`): local AstrBot probing (local-first) + ingest activity tracking; `POST /api/memorybridge/ingest` is the unified ingest entry (reached by the companion via a standalone loopback server, no DSH auth), and the extension point for future AstrBot community plugins / other message sources.
 - **Bridge layer** (`lib/bridge.js`): message → memory conversion, redaction, scope / kind routing, stats.
-- **Sink layer** (`lib/sink.js`): builds dsh-engram's `ExportData` structure and writes to `/api/engram/import` over loopback.
+- **Sink layer** (`lib/sink.js`): invokes dsh-engram's `engram_save` tool in-process (no HTTP auth; the tool redacts internally).
 
 ## Compatibility
 
