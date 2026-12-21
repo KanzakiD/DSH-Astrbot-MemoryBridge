@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
       wsUrl: 'WebSocket 地址', wsUrlHint: 'sourceMode=cloud 时使用，如 ws://host:6185/api/message',
       token: '通道令牌', tokenHint: '可选；AstrBot 消息事件通道需要鉴权时填写', testConnection: '测试写入', testDone: '已尝试写入一条测试记忆',
       stats: '桥接统计', received: '已接收', written: '已写入', failed: '写入失败', lastAt: '最近活动',
-      recent: '最近消息', noRecent: '暂无消息', empty: '（空）',
+      recent: '最近消息', noRecent: '暂无消息', empty: '（空）', clearRecent: '清空',
       compat: '兼容插件', compatHint: '检测 AstrBot 里的记忆相关插件，为后续「记忆导入」预留扩展点', detected: '已检测到', supported: '支持列表',
       compatNone: '暂未检测到（需安装配套转发插件，且目标插件已装入 AstrBot）',
       selfBase: '回连地址（配套插件的 ingest_url）', selfBaseHint: '把此地址填入 AstrBot 侧配套插件的 ingest_url 配置',
@@ -40,7 +40,7 @@ window.__ModuleLoader__.load({
       wsUrl: 'WebSocket URL', wsUrlHint: 'Used when sourceMode=cloud, e.g. ws://host:6185/api/message',
       token: 'Channel token', tokenHint: 'Optional; set when the AstrBot event channel requires auth', testConnection: 'Test write', testDone: 'A test memory write was attempted',
       stats: 'Bridge stats', received: 'Received', written: 'Written', failed: 'Failed', lastAt: 'Last activity',
-      recent: 'Recent messages', noRecent: 'No messages yet', empty: '(empty)',
+      recent: 'Recent messages', noRecent: 'No messages yet', empty: '(empty)', clearRecent: 'Clear',
       compat: 'Compatible plugins', compatHint: 'Detect memory-related AstrBot plugins, an extension point for future memory import', detected: 'Detected', supported: 'Supported',
       compatNone: 'None detected yet (install the companion plugin and load the target plugin in AstrBot)',
       selfBase: 'Loopback URL (companion ingest_url)', selfBaseHint: 'Put this URL into the companion plugin\'s ingest_url setting on the AstrBot side',
@@ -206,7 +206,8 @@ window.__ModuleLoader__.load({
             s?.sink?.error ? h('div', { style: S.note('bad') }, `dsh-engram：${s.sink.error}`) : null),
           // ── 最近消息 ──
           h('div', { style: S.card },
-            h('div', { style: S.sectionHead }, h('span', { style: S.sectionTitle }, t('recent'))),
+            h('div', { style: S.sectionHead }, h('span', { style: S.sectionTitle }, t('recent')),
+              recent.length ? h('button', { type: 'button', disabled: Boolean(busy), style: S.btn('secondary', Boolean(busy)), onClick: () => act('clearRecent') }, t('clearRecent')) : null),
             recent.length
               ? h('div', { style: S.logBox }, recent.map((m, i) => h('div', { key: i, style: S.msgLine },
                 h('span', { style: S.msgSender }, m.sender || '—'),
