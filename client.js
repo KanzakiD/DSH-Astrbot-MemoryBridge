@@ -17,8 +17,10 @@ window.__ModuleLoader__.load({
       token: '通道令牌', tokenHint: '可选；AstrBot 消息事件通道需要鉴权时填写', testConnection: '测试写入', testDone: '已尝试写入一条测试记忆',
       stats: '桥接统计', received: '已接收', written: '已写入', failed: '写入失败', lastAt: '最近活动',
       recent: '最近消息', noRecent: '暂无消息', empty: '（空）', clearRecent: '清空',
-      compat: '兼容插件', compatHint: '检测 AstrBot 里的记忆相关插件，为后续「记忆导入」预留扩展点', detected: '已检测到', supported: '支持列表',
+      compat: '兼容插件', compatHint: '检测 AstrBot 里的记忆相关插件；可按需自选导入哪些插件的记忆到记忆宫殿',
+      detected: '已检测到', supported: '支持列表',
       compatNone: '暂未检测到（需安装配套转发插件，且目标插件已装入 AstrBot）',
+      notDetected: '未检测到', memoryOverlap: '记忆重叠', importMemories: '导入记忆', importedCount: '已导入',
       selfBase: '回连地址（配套插件的 ingest_url）', selfBaseHint: '把此地址填入 AstrBot 侧配套插件的 ingest_url 配置',
       ingestActive: '消息通道活跃，最近收到', ingestWaiting: '等待消息（需安装配套 AstrBot 转发插件）',
       settings: '记忆设置', scope: '落库范围', scopeUser: '私人宫殿', scopeProject: '项目宫殿', scopeShared: '共享暂存区',
@@ -41,8 +43,10 @@ window.__ModuleLoader__.load({
       token: 'Channel token', tokenHint: 'Optional; set when the AstrBot event channel requires auth', testConnection: 'Test write', testDone: 'A test memory write was attempted',
       stats: 'Bridge stats', received: 'Received', written: 'Written', failed: 'Failed', lastAt: 'Last activity',
       recent: 'Recent messages', noRecent: 'No messages yet', empty: '(empty)', clearRecent: 'Clear',
-      compat: 'Compatible plugins', compatHint: 'Detect memory-related AstrBot plugins, an extension point for future memory import', detected: 'Detected', supported: 'Supported',
+      compat: 'Compatible plugins', compatHint: 'Detect memory-related AstrBot plugins; choose which plugins to import memories from',
+      detected: 'Detected', supported: 'Supported',
       compatNone: 'None detected yet (install the companion plugin and load the target plugin in AstrBot)',
+      notDetected: 'Not detected', memoryOverlap: 'Memory overlap', importMemories: 'Import memories', importedCount: 'Imported',
       selfBase: 'Loopback URL (companion ingest_url)', selfBaseHint: 'Put this URL into the companion plugin\'s ingest_url setting on the AstrBot side',
       ingestActive: 'Channel active, last message', ingestWaiting: 'Waiting for messages (install the companion AstrBot plugin)',
       settings: 'Memory settings', scope: 'Scope', scopeUser: 'User palace', scopeProject: 'Project palace', scopeShared: 'Shared staging',
@@ -214,21 +218,25 @@ window.__ModuleLoader__.load({
                 h('span', { style: S.msgText }, m.text || t('empty')),
                 h('span', { style: S.msgTime }, clock(m.at)))))
               : h('div', { style: S.note('info') }, t('noRecent'))),
-          // ── 兼容插件 ──
+          // ── 兼容插件（自选导入）──
           h('div', { style: S.card },
             h('div', { style: S.sectionHead }, h('span', { style: S.sectionTitle }, t('compat'))),
             h('div', { style: S.sectionHint }, t('compatHint')),
-            (s?.compat && s.compat.length)
-              ? s.compat.map((c, i) => h('div', { key: i, style: S.msgLine },
-                  h('span', { style: S.dot('ok') }),
-                  h('span', { style: { fontWeight: 600, color: C.text, fontSize: 13 } }, c.name),
-                  h('span', { style: { fontSize: 12, color: C.ok } }, t('detected')),
-                  c.repo ? h('a', { href: c.repo, target: '_blank', rel: 'noopener noreferrer', style: { fontSize: 12, color: C.brand, textDecoration: 'none', marginLeft: 'auto' } }, '↗') : null))
-              : h('div', { style: S.note('info') }, t('compatNone')),
-            (s?.compatRegistry && s.compatRegistry.length)
-              ? h('div', { style: { marginTop: 10, fontSize: 12, color: C.muted, lineHeight: 1.6 } },
-                  `${t('supported')}：`, s.compatRegistry.map((r) => r.name).join('、'))
-              : null),
+            ((s?.compatRegistry && s.compatRegistry.length)
+              ? s.compatRegistry.map((r, i) => {
+                  const hit = (s.compat || []).find((c) => c.id === r.id);
+                  const imp = (s.compatImports || {})[r.id];
+                  return h('div', { key: i, style: { padding: '9px 0', borderTop: i === 0 ? 'none' : `1px dashed ${C.border}` } },
+                    h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+                      h('span', { style: S.dot(hit ? 'ok' : 'muted') }),
+                      h('span', { style: { fontWeight: 600, color: C.text, fontSize: 13 } }, r.name),
+                      h('span', { style: { fontSize: 12, color: hit ? C.ok : C.muted } }, hit ? t('detected') : t('notDetected')),
+                      r.repo ? h('a', { href: r.repo, target: '_blank', rel: 'noopener noreferrer', style: { fontSize: 12, color: C.brand, textDecoration: 'none' } }, '↗') : null,
+                      (hit && r.importable) ? h('button', { type: 'button', disabled: Boolean(busy), style: { ...S.btn('primary', Boolean(busy)), marginLeft: 'auto', padding: '4px 10px', fontSize: 12 }, onClick: () => act('compatImport', { pluginId: r.id }) }, t('importMemories')) : null),
+                    r.memoryOverlap ? h('div', { style: { marginTop: 4, fontSize: 12, color: C.muted, lineHeight: 1.5 } }, `${t('memoryOverlap')}：${r.memoryOverlap}`) : null,
+                    imp ? h('div', { style: { marginTop: 4, fontSize: 12, color: C.sub } }, `${t('importedCount')} ${imp.imported} 条（共 ${imp.total || 0} 条${imp.failed ? `，失败 ${imp.failed}` : ''}）· ${clock(imp.at)}`) : null);
+                })
+              : h('div', { style: S.note('info') }, t('compatNone')))),
           // ── 记忆设置 ──
           h('div', { style: S.card },
             h('div', { style: S.sectionHead }, h('span', { style: S.sectionTitle }, t('settings'))),

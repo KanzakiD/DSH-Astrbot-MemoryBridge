@@ -89,6 +89,8 @@ Remove-Item -Recurse _tmp
 | `astrbotToken` | 空 | AstrBot 消息事件通道令牌（可选） |
 | `astrbotHttpBase` | 空 | AstrBot OpenAPI 基址，用于探测/状态（留空自动推导） |
 | `autoDetectLocal` | `true` | 启动时优先探测本机 `127.0.0.1:6185` |
+| `astrbotDataDir` | 空 | AstrBot 数据目录（默认 `~/.astrbot/data`），用于读取兼容插件数据库 |
+| `ingestPort` | `5320` | 独立回环 ingest 服务端口（配套 AstrBot 插件连这里） |
 | `scope` | `project` | 记忆落库范围：`user` / `project` / `shared` |
 | `defaultKind` | `episode` | 默认类型：`fact` / `preference` / `decision` / `episode` / `skill` |
 | `minConfidence` | `0.3` | 置信度下限，低于此值不落库 |
@@ -113,17 +115,21 @@ AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──�
 
 ## 兼容支持
 
-配套 AstrBot 转发插件连接后会扫描 AstrBot 插件目录，检测其中的记忆相关插件并上报给桥接器；面板「兼容插件」卡片展示检测结果。这是后续「记忆导入」能力的扩展点。
+配套 AstrBot 转发插件连接后会扫描 AstrBot 插件目录，检测其中的记忆相关插件并上报给桥接器；面板「兼容插件」卡片展示检测结果，并可**按需自选导入**某个插件的记忆到记忆宫殿（只读读取其数据库，不改原数据）。
 
-| 插件 | 仓库 | 状态 |
-| --- | --- | --- |
-| Self Learning（自主学习） | [NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ 已支持检测 |
+| 插件 | 仓库 | 状态 | 记忆重叠说明 |
+| --- | --- | --- | --- |
+| Self Learning（自主学习） | [NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ 检测 + 自选导入 | ⚠️ 有重叠可能：其 `memories` 与桥接器从 AstrBot 消息流写入的记忆同源（同一批对话）；dsh-engram 会合并近重复、把矛盾建边待裁决，建议按需选择导入 |
+
+**记忆会重叠冲突吗？** 不会硬冲突/覆盖：dsh-engram 写入有四态 `accept`(新) / `merge`(近重复→合并强化) / `defer`(疑似矛盾→建边待你裁决) / `drop`(低熵)。但同源消息可能产生「近重复」，所以做成**自选导入**——你只选要导的插件。
 
 > [!IMPORTANT]
 > 维护约定：每新增一个兼容插件、或每做一次功能性新增，都必须同步更新——
 > 1. `lib/compat.js` 与配套插件 `companion/astrbot_plugin_memory_bridge/main.py` 里的 `COMPAT_REGISTRY`；
-> 2. 本 README 的「兼容支持列表」；
-> 3. `CHANGELOG.md` 的对应版本条目。
+> 2. **每新增兼容插件必须说明「是否有记忆重叠」**（`memoryOverlap` 字段 + 下方列表的「记忆重叠说明」列）；
+> 3. **每个兼容插件必须支持「自选导入」**（`importable` + 面板导入按钮）；
+> 4. 本 README 的「兼容支持列表」；
+> 5. `CHANGELOG.md` 的对应版本条目。
 
 ## 版本更新
 

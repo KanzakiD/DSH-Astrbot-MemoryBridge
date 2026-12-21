@@ -89,6 +89,8 @@ Everything is editable from the panel ("Connection" / "Memory settings" / "Updat
 | `astrbotToken` | empty | Token for the AstrBot event channel (optional) |
 | `astrbotHttpBase` | empty | AstrBot OpenAPI base, for probing/status (auto-derived when empty) |
 | `autoDetectLocal` | `true` | Probe `127.0.0.1:6185` on startup |
+| `astrbotDataDir` | empty | AstrBot data dir (default `~/.astrbot/data`), used to read compatible plugin databases |
+| `ingestPort` | `5320` | Standalone loopback ingest port (where the companion AstrBot plugin connects) |
 | `scope` | `project` | Memory scope: `user` / `project` / `shared` |
 | `defaultKind` | `episode` | Default kind: `fact` / `preference` / `decision` / `episode` / `skill` |
 | `minConfidence` | `0.3` | Confidence floor; below this nothing is stored |
@@ -113,17 +115,21 @@ AstrBot (with companion forwarder) ──POST /api/memorybridge/ingest──▶ 
 
 ## Compatibility
 
-The companion AstrBot forwarder scans the AstrBot plugin directory after connecting, detects memory-related plugins and reports them to the bridge; the "Compatible plugins" card in the panel shows the result. This is the extension point for future memory import.
+The companion AstrBot forwarder scans the AstrBot plugin directory after connecting, detects memory-related plugins and reports them to the bridge; the "Compatible plugins" card in the panel shows the result and lets you **selectively import** a plugin's memories into the memory palace (read-only from its database, original data untouched).
 
-| Plugin | Repo | Status |
-| --- | --- | --- |
-| Self Learning | [NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ detection supported |
+| Plugin | Repo | Status | Memory overlap |
+| --- | --- | --- | --- |
+| Self Learning | [NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ detection + selective import | ⚠️ Possible overlap: its `memories` share the same source (the same conversations) as memories written by the bridge from the AstrBot message stream; dsh-engram merges near-duplicates and defers contradictions for adjudication — import selectively |
+
+**Do memories overlap or conflict?** There is no hard conflict/overwrite: dsh-engram writes with four dispositions `accept` / `merge` (near-duplicate → reinforce) / `defer` (suspected contradiction → edge, awaits adjudication) / `drop`. Same-source conversations may still leave near-duplicates, which is why import is **selective** — you choose which plugins to import.
 
 > [!IMPORTANT]
 > Maintenance rule: every new compatible plugin, or every functional addition, must update:
 > 1. `COMPAT_REGISTRY` in `lib/compat.js` and in `companion/astrbot_plugin_memory_bridge/main.py`;
-> 2. the "Compatibility" list in this README (and `README.md`);
-> 3. the matching entry in `CHANGELOG.md`.
+> 2. **every new compatible plugin must state whether its memories overlap** (`memoryOverlap` field + the "Memory overlap" column above);
+> 3. **every compatible plugin must support selective import** (`importable` + panel import button);
+> 4. the "Compatibility" list in this README (and `README.md`);
+> 5. the matching entry in `CHANGELOG.md`.
 
 ## Version updates
 
