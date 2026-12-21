@@ -14,7 +14,7 @@
   <a href="https://awesome-dsh-plugin.com"><img alt="Awesome DSH Plugin" src="https://awesome-dsh-plugin.com/badge.svg"></a>
 </p>
 
-中文 | English
+中文 | [English](README.en.md)
 
 </div>
 

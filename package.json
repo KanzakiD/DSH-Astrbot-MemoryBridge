@@ -58,6 +58,7 @@
     "icon-256.svg",
     "companion/",
     "README.md",
+    "README.en.md",
     "CHANGELOG.md",
     "LICENSE"
   ]
