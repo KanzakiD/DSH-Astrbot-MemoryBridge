@@ -1,0 +1,172 @@
+<div align="center">
+
+<img src="icon-256.svg" width="160" alt="DSH-Astrbot-MemoryBridge · 记忆宫殿桥接器">
+
+# DSH-Astrbot-MemoryBridge · 记忆宫殿桥接器
+
+<p align="center"><b>把 AstrBot 的消息流接进 DeepSeek Harness 的记忆宫殿。</b><br>
+监听 AstrBot（本机 / 云端）的实时消息，转换为记忆条目写入 <a href="https://github.com/kenz1117/dsh-engram">dsh-engram</a> 记忆宫殿，自带侧栏面板与版本更新检测。</p>
+
+<p align="center">
+  <a href="https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge"><img alt="GitHub last commit" src="https://img.shields.io/github/last-commit/KanzakiD/DSH-Astrbot-MemoryBridge"></a>
+  <a href="LICENSE"><img alt="GitHub license" src="https://img.shields.io/github/license/KanzakiD/DSH-Astrbot-MemoryBridge"></a>
+  <a href="https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge/issues"><img alt="GitHub issues" src="https://img.shields.io/github/issues/KanzakiD/DSH-Astrbot-MemoryBridge"></a>
+  <a href="https://awesome-dsh-plugin.com"><img alt="Awesome DSH Plugin" src="https://awesome-dsh-plugin.com/badge.svg"></a>
+</p>
+
+中文 | English
+
+</div>
+
+> [!NOTE]
+> 本项目是 DeepSeek Harness（DSH）与 AstrBot 的第三方社区插件，不属于 DSH 官方、AstrBot 官方或 dsh-engram 项目，也不受上述项目的赞助、认可或维护。
+
+## 功能
+
+- **监听 AstrBot**：通过 WebSocket 实时订阅 AstrBot 消息事件；安装时**优先探测本机**（`127.0.0.1:6185`），命中则默认监听本机，也支持云端 AstrBot。
+- **写入记忆宫殿**：把消息转换为记忆条目，经 dsh-engram 回环 API（`POST /api/engram/import`）落库，支持 `user` / `project` / `shared` 三种 scope 与五种 kind。
+- **配套转发插件**（可选）：附赠一个极小的 AstrBot 插件，从 AstrBot 内部把消息事件直推到桥接器，覆盖 AstrBot 外部接口无法触达的消息类型。
+- **兼容检测**：连接后检测 AstrBot 里的记忆相关插件（当前支持 Self Learning），见[兼容支持](#兼容支持)。
+- **侧栏面板**：入口挂载在 DSH 左侧（`sidebar.panellist` 槽位），展示连接状态、实时消息流、桥接统计、设置与更新。
+- **版本更新检测**：默认走国内镜像（`registry.npmmirror.com`），可切换官方 npm 或 GitHub Release；支持手动更新与自动更新开关。
+- **入库脱敏**：写入前清洗常见密钥、手机号、身份证号等敏感信息。
+- **零外部服务**：纯本机回环写入，不引入额外数据库或云服务。
+
+## 环境要求
+
+| 项目 | 要求 |
+| --- | --- |
+| DeepSeek Harness | 建议 `0.3.0-rc.x` 及以上 |
+| dsh-engram | 已安装（本插件写入其记忆宫殿） |
+| AstrBot | 4.x（消息事件通道 / WebSocket） |
+| Node.js | 22+（WebSocket 为运行时内置，无原生依赖） |
+
+## 快速开始
+
+### 安装桥接器（DSH 插件）
+
+优先通过 DSH 插件中心 / 市场安装，或命令行：
+
+```sh
+dsh plugin add dsh-astrbot-memorybridge
+```
+
+从源码安装：
+
+```sh
+dsh plugin add github:KanzakiD/DSH-Astrbot-MemoryBridge
+```
+
+安装后确认插件中心出现「记忆宫殿桥接器」侧栏入口。
+
+### 让 AstrBot 可以被监听
+
+本机 AstrBot：桥接器启动时会自动探测 `127.0.0.1:6185`，命中即默认监听本机。若 AstrBot 消息事件通道需要令牌，在面板「连接」卡片里填写。
+
+云端 AstrBot：在面板「连接」卡片把监听模式切到「云端」，并填写 WebSocket 地址（如 `ws://host:6185/api/message`）。
+
+### 安装配套转发插件（可选，覆盖更全）
+
+在 AstrBot 根目录执行：
+
+```powershell
+Set-Location data/plugins
+git clone https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge.git _tmp
+Copy-Item -Recurse _tmp/companion/astrbot_plugin_memory_bridge ./astrbot_plugin_memory_bridge
+Remove-Item -Recurse _tmp
+```
+
+随后在 AstrBot WebUI 重载插件，并按需把 `ingest_url` 配置为 DSH 的地址（默认 `http://127.0.0.1:5320`，端口以 DSH 实际为准）。
+
+## 配置
+
+所有配置均可通过面板「连接 / 记忆设置 / 版本更新」三处修改，保存后即时生效并持久化到数据目录。
+
+| 配置项 | 默认值 | 作用 |
+| --- | --- | --- |
+| `sourceMode` | `auto` | 监听模式：`auto` 优先本机 / `local` / `cloud` / `off` |
+| `astrbotWsUrl` | 空 | 云端 AstrBot 的 WebSocket 地址（`cloud` 模式时使用） |
+| `astrbotToken` | 空 | AstrBot 消息事件通道令牌（可选） |
+| `astrbotHttpBase` | 空 | AstrBot OpenAPI 基址，用于探测/状态（留空自动推导） |
+| `autoDetectLocal` | `true` | 启动时优先探测本机 `127.0.0.1:6185` |
+| `scope` | `project` | 记忆落库范围：`user` / `project` / `shared` |
+| `defaultKind` | `episode` | 默认类型：`fact` / `preference` / `decision` / `episode` / `skill` |
+| `minConfidence` | `0.3` | 置信度下限，低于此值不落库 |
+| `redact` | `true` | 入库前脱敏 |
+| `maxContentLen` | `2000` | 单条记忆正文上限 |
+| `engramApiBase` | 空 | dsh-engram 回环 API 基址（留空自动探测） |
+| `updateChannel` | `stable` | 更新通道：`stable` / `prerelease` |
+| `updateSource` | `mirror` | 更新源：`mirror` / `github` / `npm` |
+| `autoUpdate` | `false` | 发现新版本时自动触发更新 |
+| `checkIntervalMs` | `21600000` | 定时检测间隔（默认 6 小时） |
+
+## 数据流
+
+```
+AstrBot（本机/云端） ──WebSocket 消息事件──▶ 桥接器 ──转换·脱敏·scope 判定──▶ dsh-engram
+   （配套转发插件，可选） ──POST /api/memorybridge/ingest──▶ 桥接器        回环 POST /api/engram/import
+```
+
+- **来源适配层**（`lib/astrbot-source.js`）：WebSocket 订阅 + 本机探测 + 断线重连；`POST /api/memorybridge/ingest` 作为统一 ingest 入口，也是后续接入 AstrBot 社区插件 / 其他消息源的兼容点。
+- **桥接层**（`lib/bridge.js`）：消息 → 记忆内容转换、脱敏、scope / kind 判定、统计。
+- **写入层**（`lib/sink.js`）：构造 dsh-engram 的 `ExportData` 结构，回环写入 `/api/engram/import`。
+
+## 兼容支持
+
+配套 AstrBot 转发插件连接后会扫描 AstrBot 插件目录，检测其中的记忆相关插件并上报给桥接器；面板「兼容插件」卡片展示检测结果。这是后续「记忆导入」能力的扩展点。
+
+| 插件 | 仓库 | 状态 |
+| --- | --- | --- |
+| Self Learning（自主学习） | [NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ 已支持检测 |
+
+> [!IMPORTANT]
+> 维护约定：每新增一个兼容插件、或每做一次功能性新增，都必须同步更新——
+> 1. `lib/compat.js` 与配套插件 `companion/astrbot_plugin_memory_bridge/main.py` 里的 `COMPAT_REGISTRY`；
+> 2. 本 README 的「兼容支持列表」；
+> 3. `CHANGELOG.md` 的对应版本条目。
+
+## 版本更新
+
+- 检测源默认国内镜像 `registry.npmmirror.com`（国内网络更快），可在面板切换 `GitHub Release` 或官方 npm。
+- 检测到新版本后面板会提示；可「手动更新」，也可开启「自动更新」。
+- 自动更新依赖 `dsh` 命令可用；若环境未提供，面板会给出可复制的更新命令与仓库链接，改由手动执行。
+
+## 收录
+
+本插件遵循 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 收录规范：声明 `dsh.bundle` manifest、可用 `dsh plugin add` 安装、仓库含真实代码并加 `dsh-plugin` topic。
+
+## 安全与限制
+
+- 写入仅经本机回环；`ingest` 与写操作端点仅接受回环来源，防止记忆库被局域网/公网任意写入。
+- 入库前脱敏：清洗 `sk-` 系密钥、Bearer token、GitHub token、AWS Key、PEM 私钥、中国大陆手机号与 18 位身份证号。
+- AstrBot 消息属不可信输入，桥接器只做文本转换与落库，不拼 shell / SQL / URL。
+- 记忆宫殿的检索质量取决于 dsh-engram 自身的摄取与巩固配置，本插件只负责「送入」。
+
+## 开发与贡献
+
+```text
+DSH-Astrbot-MemoryBridge/
+├── index.js           # 插件装配：webServer 路由注册 + 生命周期
+├── client.js          # 侧栏面板（React + slots 槽位）
+├── lib/
+│   ├── config.js      # 配置默认值、校验与持久化
+│   ├── redact.js      # 入库脱敏
+│   ├── astrbot-source.js  # AstrBot 来源适配（WS + 本机探测）
+│   ├── bridge.js      # 消息→记忆转换 + 统计 + 编排
+│   ├── sink.js        # 写入 dsh-engram
+│   ├── updater.js     # 版本检测与更新
+│   └── http-api.js    # /api/memorybridge/* 路由
+├── companion/astrbot_plugin_memory_bridge/  # 配套 AstrBot 转发插件
+└── cordis.patch.yml   # bundle manifest
+```
+
+- 普通缺陷与功能建议请使用 [GitHub Issues](https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge/issues)。
+- 涉及消息监听、回环写入的修改，需要本机 DSH + AstrBot + dsh-engram 集成验证。
+
+## 免责声明
+
+本项目仅提供 AstrBot 消息到 dsh-engram 记忆宫殿的技术桥接能力，不提供内容托管、批量抓取或访问控制绕过服务。使用者应遵守所在地法律法规、DSH 与 AstrBot 使用规范，并妥善保管 AstrBot 令牌与账号配置。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE) 发布，软件按许可证约定「按原样」提供且不附带担保。

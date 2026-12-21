@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#453a7a"/>
+      <stop offset="1" stop-color="#1e1a33"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7cf6f"/>
+      <stop offset="1" stop-color="#e8a33d"/>
+    </linearGradient>
+    <linearGradient id="stream" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6ee7ff"/>
+      <stop offset="1" stop-color="#4f9cff"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+
+  <!-- 记忆星点（背景点缀） -->
+  <g fill="#c9b8ff" opacity="0.85">
+    <circle cx="206" cy="52" r="5"/>
+    <circle cx="222" cy="78" r="3"/>
+    <circle cx="196" cy="84" r="3.5"/>
+  </g>
+
+  <!-- AstrBot 聊天气泡（左） -->
+  <g>
+    <rect x="38" y="92" width="64" height="44" rx="16" fill="#1f2c4d" stroke="#6ee7ff" stroke-width="3"/>
+    <path d="M52 132 l6 12 6 -12 z" fill="#1f2c4d" stroke="#6ee7ff" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="#6ee7ff">
+      <circle cx="58" cy="114" r="4.5"/>
+      <circle cx="70" cy="114" r="4.5"/>
+      <circle cx="82" cy="114" r="4.5"/>
+    </g>
+  </g>
+
+  <!-- 桥接弧：气泡 → 宫殿 -->
+  <path d="M104 126 Q130 186 150 174" fill="none" stroke="url(#stream)" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="120" cy="152" r="6" fill="#6ee7ff"/>
+  <circle cx="138" cy="170" r="4.5" fill="#4f9cff"/>
+
+  <!-- 记忆宫殿（右） -->
+  <g>
+    <!-- 塔尖 -->
+    <path d="M178 30 l5 10 h-10 z" fill="url(#gold)"/>
+    <!-- 主屋顶 -->
+    <path d="M150 58 L178 34 L206 58 Z" fill="url(#gold)"/>
+    <!-- 挑檐 -->
+    <path d="M144 58 h68" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
+    <!-- 二层屋顶（记忆分层） -->
+    <path d="M152 86 L178 70 L204 86 Z" fill="url(#gold)" opacity="0.85"/>
+    <path d="M146 86 h64" stroke="url(#gold)" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+    <!-- 主体与立柱 -->
+    <rect x="150" y="86" width="56" height="84" fill="#2a2450" stroke="url(#gold)" stroke-width="4"/>
+    <line x1="178" y1="86" x2="178" y2="170" stroke="url(#gold)" stroke-width="3" opacity="0.7"/>
+    <!-- 门 -->
+    <path d="M168 170 v-22 a10 10 0 0 1 20 0 v22" fill="none" stroke="url(#gold)" stroke-width="4"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+{
+  "ingest_url": {
+    "description": "DSH 记忆宫殿桥接器的 ingest 端点基址（不含路径，端口以 DSH 实际为准）",
+    "type": "string",
+    "default": "http://127.0.0.1:5320",
+    "hint": "示例 http://127.0.0.1:5320，将自动拼接 /api/memorybridge/ingest"
+  }
+}

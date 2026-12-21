@@ -1,0 +1,9 @@
+name: astrbot_plugin_memory_bridge
+desc: 记忆宫殿桥接器配套插件——把 AstrBot 消息实时转发到 DSH 的 dsh-astrbot-memorybridge（记忆宫殿桥接器）
+homepage: https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge
+author: KanzakiD
+tags:
+  - memory
+  - bridge
+  - dsh
+version: 1.0.0

@@ -1,0 +1,64 @@
+{
+  "name": "dsh-astrbot-memorybridge",
+  "version": "1.0.0",
+  "description": "记忆宫殿桥接器 — DeepSeek Harness 插件：监听 AstrBot（本机/云端）消息流并写入 dsh-engram 记忆宫殿，自带侧栏面板与版本更新检测。",
+  "type": "module",
+  "license": "MIT",
+  "author": "KanzakiD",
+  "homepage": "https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "astrbot",
+    "memory",
+    "memory-palace",
+    "engram",
+    "bridge",
+    "long-term-memory"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --check index.js && node --check client.js && node --check lib/http-api.js && node --check lib/astrbot-source.js && node --check lib/bridge.js && node --check lib/sink.js && node --check lib/updater.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": ["slots", "locale"]
+    }
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./icon.svg": "./icon.svg",
+    "./logo.svg": "./icon-256.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/*.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "icon-256.svg",
+    "companion/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ]
+}

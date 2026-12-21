@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 记忆宫殿（右）：尖顶 + 挑檐 + 立柱 + 门 -->
+  <path d="M14.2 3.4 16.5 6.2 18.8 3.4" />
+  <path d="M13 6.2h7" />
+  <path d="M15.2 9.4h4" />
+  <path d="M15.8 6.2v13.2M18.2 6.2v13.2" />
+  <path d="M13.5 19.4h6.5" />
+  <path d="M16 19.4v-3h2.5v3" />
+  <!-- 桥接弧 + AstrBot 消息点（左） -->
+  <path d="M4 16.5a5 5 0 0 1 7.5-2" />
+  <circle cx="4.5" cy="19" r="1.15" fill="currentColor" stroke="none" />
+  <circle cx="11.5" cy="14" r="0.8" fill="currentColor" stroke="none" />
+</svg>

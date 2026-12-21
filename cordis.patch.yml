@@ -1,0 +1,27 @@
+# dsh-astrbot-memorybridge bundle patch：
+# dsh plugin add dsh-astrbot-memorybridge 时以单条目插入 profile 根。
+# 行 id 指向本插件 host 半（注册 /api/memorybridge/* 回环路由与 AstrBot 消息监听）。
+# 下方 config 为默认值；实际生效配置以面板「设置」为准（写入 <数据目录>/memorybridge-config.json）。
+- insert:
+    - id: dsh-astrbot-memorybridge
+      name: 'dsh-astrbot-memorybridge'
+      config:
+        # ── AstrBot 来源 ──
+        sourceMode: auto          # auto=优先探测本机，命中则默认本地；local=本机；cloud=云端；off=关闭监听
+        astrbotWsUrl: ''          # 云端 AstrBot 的 WS 地址（如 ws://host:6185/api/message），sourceMode=cloud 时使用
+        astrbotToken: ''          # AstrBot 消息事件通道的令牌（可选，按需）
+        astrbotHttpBase: ''       # AstrBot OpenAPI base（如 http://127.0.0.1:6185/api/v1），用于连接探测/状态；留空自动推导
+        autoDetectLocal: true     # 安装/启动时优先探测本机 127.0.0.1:6185
+        # ── 桥接（消息 → 记忆）──
+        scope: project            # 记忆落库 scope：user=私人宫殿 | project=项目宫殿 | shared=共享暂存区
+        defaultKind: episode      # 默认 kind：fact | preference | decision | episode | skill
+        minConfidence: 0.3        # 置信度下限，低于此值不落库
+        redact: true              # 入库前脱敏（密钥/手机号/身份证等）
+        maxContentLen: 2000       # 单条记忆正文上限（超出截断）
+        # ── 写入目标（dsh-engram）──
+        engramApiBase: ''         # dsh-engram 回环 API 基址（如 http://127.0.0.1:5320），留空自动探测
+        # ── 版本更新 ──
+        updateChannel: stable     # stable | prerelease
+        updateSource: mirror      # mirror=国内镜像 registry.npmmirror.com | github=GitHub Release | npm=官方 registry.npmjs.org
+        autoUpdate: false         # 检测到新版本时是否自动更新
+        checkIntervalMs: 21600000 # 定时检测间隔（默认 6 小时）
