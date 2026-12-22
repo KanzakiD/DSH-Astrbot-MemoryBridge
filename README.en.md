@@ -113,18 +113,20 @@ AstrBot (with companion forwarder) ──POST /api/memorybridge/ingest──▶ 
 
 ## Compatibility
 
-The companion AstrBot forwarder (or the bridge's own directory scan) detects memory-related plugins and by default **imports their memories automatically**:
-
-- `autoImportCompat: true`: import on detection, **incrementally de-duplicated** by source ID (only new items; once per plugin per session)
-- the "Compatible plugins" card shows detection and import results; you can also click "Import memories" to top up manually (already-imported items are skipped)
-- all imports are **read-only** against the original database
-
 ### Supported plugins
 
 | Plugin | Status | Import source |
 | --- | --- | --- |
 | **Self Learning**<br>[NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ detection + auto/manual import | `memories` table in `messages.db` |
 | **Bilibili AI Bot (bilibili_ai_bot)**<br>[chenluQwQ/astrbot_plugin_bilibili_ai_bot](https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot) | ✅ detection + auto/manual import | `memories` table in `bilibot.sqlite3` + `permanent_memory.json` (`memory.json` fallback) |
+
+### How it works
+
+The companion AstrBot forwarder (or the bridge's own directory scan) detects memory-related plugins and by default **imports their memories automatically**:
+
+- `autoImportCompat: true`: import on detection, **incrementally de-duplicated** by source ID (only new items; once per plugin per session)
+- the "Compatible plugins" card shows detection and import results; you can also click "Import memories" to top up manually (already-imported items are skipped)
+- all imports are **read-only** against the original database
 
 ### Memory-overlap notes
 

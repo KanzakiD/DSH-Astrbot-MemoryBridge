@@ -113,18 +113,20 @@ AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──�
 
 ## 兼容支持
 
-配套 AstrBot 转发插件（或桥接器自身的目录扫描）检测到记忆相关插件后，**默认自动导入**其记忆：
-
-- `autoImportCompat: true`：检测到即导入，按来源 ID **增量去重**（只导新增；每个插件每次会话只触发一次）
-- 面板「兼容插件」卡片显示检测与导入结果；也可点「导入记忆」手动补导（已导入过的自动跳过）
-- 全程**只读**读取原数据库，不改原数据
-
 ### 支持列表
 
 | 插件 | 状态 | 导入源 |
 | --- | --- | --- |
 | **Self Learning（自主学习）**<br>[NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ 检测 + 自动/手动导入 | `messages.db` 的 `memories` 表 |
 | **B站 AI Bot（bilibili_ai_bot）**<br>[chenluQwQ/astrbot_plugin_bilibili_ai_bot](https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot) | ✅ 检测 + 自动/手动导入 | `bilibot.sqlite3` 的 `memories` 表 + `permanent_memory.json`（`memory.json` 兜底） |
+
+### 工作方式
+
+配套 AstrBot 转发插件（或桥接器自身的目录扫描）检测到记忆相关插件后，**默认自动导入**其记忆：
+
+- `autoImportCompat: true`：检测到即导入，按来源 ID **增量去重**（只导新增；每个插件每次会话只触发一次）
+- 面板「兼容插件」卡片显示检测与导入结果；也可点「导入记忆」手动补导（已导入过的自动跳过）
+- 全程**只读**读取原数据库，不改原数据
 
 ### 记忆重叠说明
 
