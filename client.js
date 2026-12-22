@@ -21,7 +21,15 @@ window.__ModuleLoader__.load({
       detected: '已检测到', supported: '支持列表',
       compatNone: '暂未检测到（需安装配套转发插件，且目标插件已装入 AstrBot）',
       notDetected: '未检测到', memoryOverlap: '记忆重叠', importMemories: '导入记忆', importedCount: '已导入',
-      selfBase: '回连地址（配套插件的 ingest_url）', selfBaseHint: '把此地址填入 AstrBot 侧配套插件的 ingest_url 配置',
+      selfBase: '回连地址（配套插件的 ingest_url）', selfBaseHint: '同机部署时由本插件自动写入配套插件配置，无需手填；跨机时填 DSH 所在机器的可达地址',
+      companion: '配套 AstrBot 插件', companionHint: 'DSH 装上后会把转发插件自动投放到本机 AstrBot 并写好配置；填了 API Key 还会自动重载。未填则在 AstrBot 插件管理里点一次重载即可。',
+      companionMissing: '未安装', companionReady: '已安装并配置', companionOutdated: '需更新', companionNotConfigured: '未写 ingest_url',
+      companionNoAstrbot: '未找到本机 AstrBot 数据目录', installCompanion: '安装 / 修复配套插件', autoInstallCompanion: '启动时自动投放配套插件',
+      companionNoAstrbotHint: '把本插件装到 AstrBot 所在机器，或在设置里填 astrbotDataDir 指向 AstrBot 数据目录；也可在 AstrBot 插件管理里手动上传 companion/astrbot_plugin_memory_bridge',
+      ingestHost: 'ingest 监听地址', ingestHostLocal: '仅本机 127.0.0.1', ingestHostLan: '局域网 0.0.0.0（需令牌）',
+      ingestToken: 'ingest 令牌', ingestTokenHint: '非本机来源必填；同机部署可留空',
+      astrbotApiKey: 'AstrBot API Key（自动重载）', astrbotApiKeyHint: '在 AstrBot 后台生成带 plugin 权限的 Key（abk_ 开头），填了才能自动重载配套插件',
+      hostChangedHint: '监听地址已变更，重启 DSH 后生效',
       ingestActive: '消息通道活跃，最近收到', ingestWaiting: '等待消息（需安装配套 AstrBot 转发插件）',
       settings: '记忆设置', scope: '落库范围', scopeUser: '私人宫殿', scopeProject: '项目宫殿', scopeShared: '共享暂存区',
       kind: '默认类型', kindFact: '事实', kindPreference: '偏好', kindDecision: '决策', kindEpisode: '情景', kindSkill: '技法',
@@ -47,7 +55,15 @@ window.__ModuleLoader__.load({
       detected: 'Detected', supported: 'Supported',
       compatNone: 'None detected yet (install the companion plugin and load the target plugin in AstrBot)',
       notDetected: 'Not detected', memoryOverlap: 'Memory overlap', importMemories: 'Import memories', importedCount: 'Imported',
-      selfBase: 'Loopback URL (companion ingest_url)', selfBaseHint: 'Put this URL into the companion plugin\'s ingest_url setting on the AstrBot side',
+      selfBase: 'Loopback URL (companion ingest_url)', selfBaseHint: 'Written into the companion config automatically on the same machine; for a remote AstrBot use the DSH host reachable address',
+      companion: 'Companion AstrBot plugin', companionHint: 'After installing in DSH, the forwarder is deployed into your local AstrBot automatically with its config; with an API Key it is also reloaded automatically. Otherwise click reload once in AstrBot.',
+      companionMissing: 'Not installed', companionReady: 'Installed & configured', companionOutdated: 'Update needed', companionNotConfigured: 'ingest_url missing',
+      companionNoAstrbot: 'Local AstrBot data dir not found', installCompanion: 'Install / repair companion', autoInstallCompanion: 'Auto-deploy companion on startup',
+      companionNoAstrbotHint: 'Install this plugin on the AstrBot machine, or set astrbotDataDir; you can also upload companion/astrbot_plugin_memory_bridge manually in AstrBot',
+      ingestHost: 'ingest listen address', ingestHostLocal: 'Loopback only 127.0.0.1', ingestHostLan: 'LAN 0.0.0.0 (token required)',
+      ingestToken: 'ingest token', ingestTokenHint: 'Required for non-loopback sources; optional on the same machine',
+      astrbotApiKey: 'AstrBot API Key (auto reload)', astrbotApiKeyHint: 'Create an API key with the plugin scope in AstrBot (abk_…); enables automatic reload of the companion',
+      hostChangedHint: 'Listen address changed — restart DSH to apply',
       ingestActive: 'Channel active, last message', ingestWaiting: 'Waiting for messages (install the companion AstrBot plugin)',
       settings: 'Memory settings', scope: 'Scope', scopeUser: 'User palace', scopeProject: 'Project palace', scopeShared: 'Shared staging',
       kind: 'Default kind', kindFact: 'Fact', kindPreference: 'Preference', kindDecision: 'Decision', kindEpisode: 'Episode', kindSkill: 'Skill',
@@ -120,6 +136,7 @@ window.__ModuleLoader__.load({
     const KIND_OPTS = [['fact', 'kindFact'], ['preference', 'kindPreference'], ['decision', 'kindDecision'], ['episode', 'kindEpisode'], ['skill', 'kindSkill']];
     const MODE_OPTS = [['auto', 'modeAuto'], ['local', 'modeLocal'], ['cloud', 'modeCloud'], ['off', 'modeOff']];
     const SRC_OPTS = [['mirror', 'srcMirror'], ['github', 'srcGithub'], ['npm', 'srcNpm']];
+    const INGEST_HOST_OPTS = [['127.0.0.1', 'ingestHostLocal'], ['0.0.0.0', 'ingestHostLan']];
 
     function Page({ t }) {
       const [status, setStatus] = useState(null);
@@ -171,6 +188,15 @@ window.__ModuleLoader__.load({
       const upd = s?.update || {};
       const recent = s?.recent || [];
       const srcTone = src.localDetected ? 'ok' : 'warn';
+      const comp = s?.companion;
+      let compTone = 'muted';
+      let compStateKey = 'companionNoAstrbot';
+      if (comp && comp.astrbotDirExists) {
+        if (!comp.installed) { compTone = 'warn'; compStateKey = 'companionMissing'; }
+        else if (!comp.upToDate) { compTone = 'warn'; compStateKey = 'companionOutdated'; }
+        else if (!comp.configured) { compTone = 'warn'; compStateKey = 'companionNotConfigured'; }
+        else { compTone = 'ok'; compStateKey = 'companionReady'; }
+      }
 
       function segRow(opts, value, setKey) {
         return opts.map(([val, labelKey]) => h('button', { key: val, type: 'button', disabled: Boolean(busy), style: S.seg(value === val, Boolean(busy)), onClick: () => { setDraft({ ...cfg, [setKey]: val }); } }, t(labelKey)));
@@ -192,6 +218,28 @@ window.__ModuleLoader__.load({
             h('div', { style: { marginTop: 8, fontSize: 12.5, color: C.sub, display: 'flex', alignItems: 'center', gap: 7 } },
               h('span', { style: S.dot(src.lastIngestAt ? 'ok' : 'muted') }),
               src.lastIngestAt ? `${t('ingestActive')} ${clock(src.lastIngestAt)}` : t('ingestWaiting')),
+            // ── 配套 AstrBot 插件（自动投放）──
+            h('div', { style: { marginTop: 10, padding: '10px 12px', borderRadius: 9, background: C.bg2, border: `1px solid ${C.border}` } },
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+                h('span', { style: S.dot(compTone) }),
+                h('span', { style: { fontWeight: 600, fontSize: 13, color: C.text } }, t('companion')),
+                h('span', { style: { fontSize: 12, color: compTone === 'ok' ? C.ok : compTone === 'warn' ? C.warn : C.muted } }, t(compStateKey)),
+                (comp && comp.sourceAvailable) ? h('button', { type: 'button', disabled: Boolean(busy) || !comp.astrbotDirExists, title: comp.astrbotDirExists ? '' : t('companionNoAstrbotHint'), style: { ...S.btn('secondary', Boolean(busy) || !comp.astrbotDirExists), marginLeft: 'auto', padding: '4px 10px', fontSize: 12 }, onClick: () => act('installCompanion') }, t('installCompanion')) : null),
+              h('div', { style: { marginTop: 4, fontSize: 12, color: C.muted, lineHeight: 1.55 } }, (comp && !comp.astrbotDirExists) ? t('companionNoAstrbotHint') : t('companionHint')),
+              (comp && comp.last && comp.last.message) ? h('div', { style: { marginTop: 4, fontSize: 12, color: C.sub, lineHeight: 1.55, wordBreak: 'break-word' } }, comp.last.message) : null,
+              h('label', { style: { ...S.toggle, marginTop: 6 } },
+                h('input', { type: 'checkbox', checked: cfg.autoInstallCompanion !== false, onChange: (e) => set('autoInstallCompanion', e.target.checked), style: { accentColor: C.brand, width: 16, height: 16 } }),
+                h('span', { style: { fontWeight: 550, color: C.text } }, t('autoInstallCompanion')))),
+            h('div', { style: S.field },
+              h('label', { style: S.label }, t('ingestHost')),
+              h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, segRow(INGEST_HOST_OPTS, cfg.ingestHost || '127.0.0.1', 'ingestHost')),
+              s?.hostChanged ? h('div', { style: { marginTop: 6, fontSize: 12, color: C.warn } }, t('hostChangedHint')) : null),
+            h('div', { style: S.field },
+              h('label', { style: S.label }, t('ingestToken') + ' · ' + t('ingestTokenHint')),
+              h('input', { style: S.input, type: 'password', value: cfg.ingestToken || '', placeholder: '（可选，同机部署不用填）', onChange: (e) => set('ingestToken', e.target.value) })),
+            h('div', { style: S.field },
+              h('label', { style: S.label }, t('astrbotApiKey') + ' · ' + t('astrbotApiKeyHint')),
+              h('input', { style: S.input, type: 'password', value: cfg.astrbotApiKey || '', placeholder: 'abk_…', onChange: (e) => set('astrbotApiKey', e.target.value) })),
             s?.selfBase ? h('div', { style: S.field },
               h('label', { style: S.label }, t('selfBase') + ' · ' + t('selfBaseHint')),
               h('input', { style: S.input, readOnly: true, value: `http://${s.selfBase}` })) : null,

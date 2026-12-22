@@ -23,11 +23,12 @@
 
 ## 功能
 
-- **监听 AstrBot**：由配套转发插件在 AstrBot 内实时捕获消息事件并推送到桥接器（本机或云端）；启动时**优先探测本机**（`127.0.0.1:6185`），命中则默认监听本机。
-- **写入记忆宫殿**：把消息转换为记忆条目，经 dsh-engram 回环 API（`POST /api/engram/import`）落库，支持 `user` / `project` / `shared` 三种 scope 与五种 kind。
-- **配套转发插件**（可选）：附赠一个极小的 AstrBot 插件，从 AstrBot 内部把消息事件直推到桥接器，覆盖 AstrBot 外部接口无法触达的消息类型。
-- **兼容检测**：连接后检测 AstrBot 里的记忆相关插件（当前支持 Self Learning），见[兼容支持](#兼容支持)。
-- **侧栏面板**：入口挂载在 DSH 左侧（`sidebar.panellist` 槽位），展示连接状态、实时消息流、桥接统计、设置与更新。
+- **监听 AstrBot**：配套转发插件在 AstrBot 内实时捕获消息事件并推送到桥接器（本机或云端）；启动时**优先探测本机**（`127.0.0.1:6185`），命中则默认监听本机。
+- **自动配置 AstrBot 侧**：探测到本机 AstrBot 后，自动把配套转发插件投放到 AstrBot 插件目录并写好 `ingest_url`；若在面板填了 AstrBot API Key（`plugin` 权限），还会自动调用 OpenAPI 重载插件——**装上就能用，无需手动复制文件/改配置**。
+- **写入记忆宫殿**：把消息转换为记忆条目，进程内调用 dsh-engram 的 `engram_save` 工具落库（免 HTTP 鉴权），支持 `user` / `project` / `shared` 三种 scope 与五种 kind。
+- **跨机支持**：把 `ingestHost` 设为 `0.0.0.0` 并配置 `ingestToken`，即可让云端/局域网 AstrBot 的配套插件带令牌推送。
+- **兼容检测**：检测 AstrBot 里的记忆相关插件（当前支持 Self Learning），见[兼容支持](#兼容支持)。
+- **侧栏面板**：入口挂载在 DSH 左侧（`sidebar.panellist` 槽位），展示连接状态、配套插件状态、实时消息流、桥接统计、设置与更新。
 - **版本更新检测**：默认走国内镜像（`registry.npmmirror.com`），可切换官方 npm 或 GitHub Release；支持手动更新与自动更新开关。
 - **入库脱敏**：写入前清洗常见密钥、手机号、身份证号等敏感信息。
 - **零外部服务**：纯本机回环写入，不引入额外数据库或云服务。
@@ -38,8 +39,8 @@
 | --- | --- |
 | DeepSeek Harness | 建议 `0.3.0-rc.x` 及以上 |
 | dsh-engram | 已安装（本插件写入其记忆宫殿） |
-| AstrBot | 4.x（消息事件通道 / WebSocket） |
-| Node.js | 22+（WebSocket 为运行时内置，无原生依赖） |
+| AstrBot | 4.x（由本插件自动投放配套转发插件） |
+| Node.js | 22+（内置 `fetch` / `node:sqlite`，无原生依赖） |
 
 ## 快速开始
 
@@ -59,24 +60,20 @@ dsh plugin add github:KanzakiD/DSH-Astrbot-MemoryBridge
 
 安装后确认插件中心出现「记忆宫殿桥接器」侧栏入口。
 
-### 让 AstrBot 可以被监听
+### AstrBot 侧：默认全自动
 
-本机 AstrBot：桥接器启动时会自动探测 `127.0.0.1:6185`，命中即默认监听本机。若 AstrBot 消息事件通道需要令牌，在面板「连接」卡片里填写。
+DSH 装上本插件后，启动时会自动完成以下动作（面板「连接」卡片可看到状态与结果）：
 
-云端 AstrBot：在面板「连接」卡片把监听模式切到「云端」，并填写 WebSocket 地址（如 `ws://host:6185/api/message`）。
+1. 探测本机 AstrBot（`127.0.0.1:6185`）与数据目录（默认 `~/.astrbot/data`）；
+2. 把配套转发插件投放到 `<数据目录>/plugins/astrbot_plugin_memory_bridge/`，并写入 `<数据目录>/config/astrbot_plugin_memory_bridge_config.json`（`ingest_url` 自动指向 `http://127.0.0.1:5320`）；
+3. 若配置了 `astrbotApiKey`（AstrBot 后台生成、含 `plugin` 权限的 `abk_` 开头的 Key），自动调用 `POST /api/v1/plugins/reload` 重载该插件；
+4. 未配置 Key 时仅差一步：在 AstrBot 插件管理里点一次「重载」或重启 AstrBot。
 
-### 安装配套转发插件（可选，覆盖更全）
+也可以在面板点「安装 / 修复配套插件」手动触发（同步配置并尝试重载）。`autoInstallCompanion` 设为 `false` 可关闭自动投放。
 
-在 AstrBot 根目录执行：
+**跨机 / 云端 AstrBot**：在 DSH 面板把 `ingestHost` 设为「局域网 0.0.0.0」、填一个 `ingestToken` 并保存，然后重启 DSH；在 AstrBot 侧配套插件配置里把 `ingest_url` 填成 DSH 所在机器的可达地址（如 `http://192.168.1.10:5320`）、`ingest_token` 填同一个令牌即可。
 
-```powershell
-Set-Location data/plugins
-git clone https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge.git _tmp
-Copy-Item -Recurse _tmp/companion/astrbot_plugin_memory_bridge ./astrbot_plugin_memory_bridge
-Remove-Item -Recurse _tmp
-```
-
-随后在 AstrBot WebUI 重载插件，并按需把 `ingest_url` 配置为 DSH 的地址（默认 `http://127.0.0.1:5320`，端口以 DSH 实际为准）。
+**手动安装（备用）**：在 AstrBot 的 `data/plugins` 下放入 `companion/astrbot_plugin_memory_bridge` 目录，然后在 AstrBot WebUI 重载插件。
 
 ## 配置
 
@@ -90,8 +87,12 @@ Remove-Item -Recurse _tmp
 | `astrbotHttpBase` | 空 | AstrBot OpenAPI 基址，用于探测/状态（留空自动推导） |
 | `autoDetectLocal` | `true` | 启动时优先探测本机 `127.0.0.1:6185` |
 | `astrbotDataDir` | 空 | AstrBot 数据目录（默认 `~/.astrbot/data`），用于读取兼容插件数据库 |
-| `ingestPort` | `5320` | 独立回环 ingest 服务端口（配套 AstrBot 插件连这里） |
-| `scope` | `project` | 记忆落库范围：`user` / `project` / `shared` |
+| `ingestPort` | `5320` | 独立 ingest 服务端口（配套 AstrBot 插件连这里） |
+| `ingestHost` | `127.0.0.1` | ingest 监听地址：`127.0.0.1` 仅本机 / `0.0.0.0` 局域网（非本机来源必须带令牌） |
+| `ingestToken` | 空 | ingest 访问令牌；跨机部署时必填，并自动同步到配套插件配置 |
+| `autoInstallCompanion` | `true` | 启动时自动把配套插件投放并配置到本机 AstrBot |
+| `astrbotApiKey` | 空 | AstrBot OpenAPI Key（`abk_`，`plugin` 权限），用于自动重载配套插件 |
+| `scope` | `user` | 记忆落库范围：`user`（私人宫殿）/ `project` / `shared` |
 | `defaultKind` | `episode` | 默认类型：`fact` / `preference` / `decision` / `episode` / `skill` |
 | `minConfidence` | `0.3` | 置信度下限，低于此值不落库 |
 | `redact` | `true` | 入库前脱敏 |
@@ -143,7 +144,8 @@ AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──�
 
 ## 安全与限制
 
-- 写入仅经本机回环；`ingest` 与写操作端点仅接受回环来源，防止记忆库被局域网/公网任意写入。
+- `ingest` 默认只监听 `127.0.0.1` 且仅接受本机回环来源；把 `ingestHost` 改为 `0.0.0.0` 后，非本机请求必须携带与 `ingestToken` 一致的 `X-Bridge-Token`（未设令牌则一律拒绝）。面板写操作端点始终只接受本机来源。
+- 配套插件自动投放只写自己的插件目录与配置文件（`astrbot_plugin_memory_bridge*`），不删除、不修改 AstrBot 的其他插件或数据。
 - 入库前脱敏：清洗 `sk-` 系密钥、Bearer token、GitHub token、AWS Key、PEM 私钥、中国大陆手机号与 18 位身份证号。
 - AstrBot 消息属不可信输入，桥接器只做文本转换与落库，不拼 shell / SQL / URL。
 - 记忆宫殿的检索质量取决于 dsh-engram 自身的摄取与巩固配置，本插件只负责「送入」。
@@ -157,11 +159,13 @@ DSH-Astrbot-MemoryBridge/
 ├── lib/
 │   ├── config.js      # 配置默认值、校验与持久化
 │   ├── redact.js      # 入库脱敏
-│   ├── astrbot-source.js  # AstrBot 来源适配（WS + 本机探测）
+│   ├── astrbot-source.js  # 本机 AstrBot 探测 + ingest 活跃度
 │   ├── bridge.js      # 消息→记忆转换 + 统计 + 编排
 │   ├── sink.js        # 写入 dsh-engram
+│   ├── compat.js      # 兼容插件注册表 + Self Learning 记忆只读导入
+│   ├── companion-install.js  # 配套插件自动投放 / 写配置 / API 重载
 │   ├── updater.js     # 版本检测与更新
-│   └── http-api.js    # /api/memorybridge/* 路由
+│   └── http-api.js    # /api/memorybridge/* 路由（含令牌校验）
 ├── companion/astrbot_plugin_memory_bridge/  # 配套 AstrBot 转发插件
 └── cordis.patch.yml   # bundle manifest
 ```

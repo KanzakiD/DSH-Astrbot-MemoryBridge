@@ -52,7 +52,7 @@ class MemoryBridgeCompanion(Star):
         }
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=5)) as resp:
+                async with session.post(url, json=payload, headers=self._headers(), timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     await resp.text()
         except Exception:
             pass
@@ -86,13 +86,18 @@ class MemoryBridgeCompanion(Star):
         url = f"{base}/api/memorybridge/compat"
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.post(url, json={"plugins": found}, timeout=aiohttp.ClientTimeout(total=5)) as resp:
+                async with session.post(url, json={"plugins": found}, headers=self._headers(), timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     await resp.text()
         except Exception:
             pass
 
     def _ingest_base(self):
         return str(self.config.get("ingest_url") or "http://127.0.0.1:5320").rstrip("/")
+
+    def _headers(self):
+        """跨机（桥接器 ingestHost=0.0.0.0）时携带令牌；本机回环无需令牌也会放行。"""
+        token = str(self.config.get("ingest_token") or "").strip()
+        return {"X-Bridge-Token": token} if token else {}
 
     @staticmethod
     def _safe(fn):

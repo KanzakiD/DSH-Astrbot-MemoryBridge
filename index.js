@@ -22,12 +22,16 @@ export function apply(ctx, config) {
   // 1. DSH webServer 路由：供面板（renderer 会话）访问
   const unregister = ctx.webServer.register({ kind: 'prefix', path: API_PREFIX, handler: apiHandler });
 
-  // 2. 独立回环 HTTP 服务：供配套 AstrBot 转发插件 ingest / 兼容上报（免 DSH 鉴权）
+  // 2. 独立 HTTP 服务：供配套 AstrBot 转发插件 ingest / 兼容上报（免 DSH 鉴权）
   const ingestPort = Number(bridge.config.ingestPort) || 5320;
+  const ingestHost = bridge.config.ingestHost === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1';
   const standalone = createServer(apiHandler);
   standalone.on('error', (e) => log(`[memorybridge] ingest 服务启动失败：${e?.message || e}`));
-  standalone.listen(ingestPort, '127.0.0.1', () => {
-    log(`[memorybridge] ingest 服务已监听 http://127.0.0.1:${ingestPort}`);
+  standalone.listen(ingestPort, ingestHost, () => {
+    log(`[memorybridge] ingest 服务已监听 http://${ingestHost}:${ingestPort}`);
+    if (ingestHost === '0.0.0.0' && !bridge.config.ingestToken) {
+      log('[memorybridge] ⚠️ 已绑定 0.0.0.0 但未配置 ingestToken：非本机请求会被拒绝，请在面板设置 ingest 令牌');
+    }
   });
 
   bridge.start().catch((e) => log(`[memorybridge] 启动失败：${e?.message || e}`));

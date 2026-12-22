@@ -1,8 +1,14 @@
 {
   "ingest_url": {
-    "description": "DSH 记忆宫殿桥接器的 ingest 端点基址（不含路径，端口以 DSH 实际为准）",
+    "description": "DSH 记忆宫殿桥接器的 ingest 端点基址（不含路径；同机默认 http://127.0.0.1:5320，跨机填 DSH 所在机器的可达地址）",
     "type": "string",
     "default": "http://127.0.0.1:5320",
-    "hint": "示例 http://127.0.0.1:5320，将自动拼接 /api/memorybridge/ingest"
+    "hint": "示例 http://127.0.0.1:5320，将自动拼接 /api/memorybridge/ingest。DSH 插件会自动写入本项，通常无需手动修改"
+  },
+  "ingest_token": {
+    "description": "桥接器 ingest 访问令牌（仅当桥接器 ingestHost=0.0.0.0 或跨机访问时需要）",
+    "type": "string",
+    "default": "",
+    "hint": "需与 DSH 面板里配置的 ingestToken 一致；同机部署留空即可。DSH 插件会自动同步本项"
   }
 }

@@ -12,8 +12,12 @@
         astrbotToken: ''          # AstrBot 消息事件通道的令牌（可选，按需）
         astrbotHttpBase: ''       # AstrBot OpenAPI base（如 http://127.0.0.1:6185/api/v1），用于连接探测/状态；留空自动推导
         autoDetectLocal: true     # 安装/启动时优先探测本机 127.0.0.1:6185
-        astrbotDataDir: ''        # AstrBot 数据目录（默认 ~/.astrbot/data），兼容插件数据库读取用
-        ingestPort: 5320          # 独立回环 ingest 服务端口（配套 AstrBot 插件连这里）
+        astrbotDataDir: ''        # AstrBot 数据目录（默认 ~/.astrbot/data），兼容插件数据库读取与配套插件自动投放用
+        ingestPort: 5320          # 独立 ingest 服务端口（配套 AstrBot 插件连这里）
+        ingestHost: 127.0.0.1     # 监听地址：127.0.0.1=仅本机 | 0.0.0.0=局域网（需配置 ingestToken）
+        ingestToken: ''           # ingest 访问令牌：非本机来源必须携带，跨机部署时必填
+        autoInstallCompanion: true # 启动时自动把配套插件投放并配置到本机 AstrBot
+        astrbotApiKey: ''         # AstrBot OpenAPI Key（abk_，plugin 权限）：投放后自动重载配套插件
         # ── 桥接（消息 → 记忆）──
         scope: user               # 记忆落库 scope：user=私人宫殿 | project=项目宫殿 | shared=共享暂存区
         defaultKind: episode      # 默认 kind：fact | preference | decision | episode | skill

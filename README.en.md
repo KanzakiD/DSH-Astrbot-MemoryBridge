@@ -24,10 +24,11 @@ Listen to AstrBot (local / cloud) in real time, convert messages into memory ent
 ## Features
 
 - **Listen to AstrBot**: the companion forwarder captures message events inside AstrBot and pushes them to the bridge (local or cloud); on startup it **probes the local instance first** (`127.0.0.1:6185`) and defaults to local when found.
-- **Write to the memory palace**: converts messages into memory entries and writes them through the dsh-engram loopback API (`POST /api/engram/import`), supporting `user` / `project` / `shared` scopes and five kinds.
-- **Companion forwarder** (optional): a tiny AstrBot plugin that pushes message events from inside AstrBot to the bridge, covering message types the AstrBot external API cannot reach.
+- **Auto-configure the AstrBot side**: once a local AstrBot is detected, the companion forwarder is deployed into the AstrBot plugins directory with `ingest_url` written for you; if an AstrBot API Key (with the `plugin` scope) is set, the plugin is also reloaded automatically via OpenAPI — **install and go, no manual copying or config editing**.
+- **Write to the memory palace**: converts messages into memory entries and stores them in-process through dsh-engram's `engram_save` tool (no HTTP auth needed), supporting `user` / `project` / `shared` scopes and five kinds.
+- **Cross-machine support**: set `ingestHost` to `0.0.0.0` and configure `ingestToken` so a cloud/LAN AstrBot's companion can push with a token.
 - **Compat detection**: detects memory-related AstrBot plugins (Self Learning supported today), see [Compatibility](#compatibility).
-- **Sidebar panel**: mounted on the DSH left sidebar (`sidebar.panellist` slot) showing connection status, live message stream, bridge stats, settings and updates.
+- **Sidebar panel**: mounted on the DSH left sidebar (`sidebar.panellist` slot) showing connection status, companion status, live message stream, bridge stats, settings and updates.
 - **Version-update detection**: defaults to the China mirror (`registry.npmmirror.com`), switchable to the official npm registry or GitHub Releases; supports manual and auto update.
 - **Redaction on ingest**: strips common secrets, phone numbers, ID numbers before storing.
 - **Zero external services**: pure loopback writes, no extra database or cloud service.
@@ -38,8 +39,8 @@ Listen to AstrBot (local / cloud) in real time, convert messages into memory ent
 | --- | --- |
 | DeepSeek Harness | `0.3.0-rc.x` or later recommended |
 | dsh-engram | installed (this plugin writes into its memory palace) |
-| AstrBot | 4.x (message event channel / WebSocket) |
-| Node.js | 22+ (WebSocket is built into the runtime, no native deps) |
+| AstrBot | 4.x (the companion forwarder is auto-deployed by this plugin) |
+| Node.js | 22+ (built-in `fetch` / `node:sqlite`, no native deps) |
 
 ## Quick start
 
@@ -59,24 +60,20 @@ dsh plugin add github:KanzakiD/DSH-Astrbot-MemoryBridge
 
 After installation, confirm the "Memory Palace Bridge" sidebar entry appears in the plugin center.
 
-### Make AstrBot listenable
+### AstrBot side: automatic by default
 
-Local AstrBot: the bridge probes `127.0.0.1:6185` on startup and defaults to local when found. If the AstrBot event channel requires a token, fill it in the "Connection" card of the panel.
+Right after installing in DSH, the plugin performs these steps on startup (the "Connection" card shows status and result):
 
-Cloud AstrBot: switch the listen mode to "Cloud" in the panel and fill in the WebSocket URL (e.g. `ws://host:6185/api/message`).
+1. Probes the local AstrBot (`127.0.0.1:6185`) and its data directory (default `~/.astrbot/data`);
+2. Deploys the companion forwarder to `<data>/plugins/astrbot_plugin_memory_bridge/` and writes `<data>/config/astrbot_plugin_memory_bridge_config.json` (`ingest_url` points to `http://127.0.0.1:5320`);
+3. If `astrbotApiKey` is set (an `abk_…` key created in AstrBot with the `plugin` scope), it calls `POST /api/v1/plugins/reload` to reload the companion automatically;
+4. Without a key, only one manual step remains: click "Reload" once in the AstrBot plugin manager (or restart AstrBot).
 
-### Install the companion forwarder (optional, fuller coverage)
+You can also click "Install / repair companion" in the panel to trigger deployment manually (syncs config and tries to reload). Set `autoInstallCompanion` to `false` to disable auto-deployment.
 
-From the AstrBot root:
+**Remote / cloud AstrBot**: in the DSH panel set `ingestHost` to "LAN 0.0.0.0", fill in an `ingestToken`, save and restart DSH; then, in the companion's AstrBot config, set `ingest_url` to the DSH machine's reachable address (e.g. `http://192.168.1.10:5320`) and `ingest_token` to the same token.
 
-```powershell
-Set-Location data/plugins
-git clone https://github.com/KanzakiD/DSH-Astrbot-MemoryBridge.git _tmp
-Copy-Item -Recurse _tmp/companion/astrbot_plugin_memory_bridge ./astrbot_plugin_memory_bridge
-Remove-Item -Recurse _tmp
-```
-
-Then reload the plugin in the AstrBot WebUI and set `ingest_url` to DSH's address (default `http://127.0.0.1:5320`; use the actual DSH port — the bridge panel shows the loopback URL to use).
+**Manual install (fallback)**: drop `companion/astrbot_plugin_memory_bridge` into AstrBot's `data/plugins` directory, then reload plugins in the AstrBot WebUI.
 
 ## Configuration
 
@@ -90,8 +87,12 @@ Everything is editable from the panel ("Connection" / "Memory settings" / "Updat
 | `astrbotHttpBase` | empty | AstrBot OpenAPI base, for probing/status (auto-derived when empty) |
 | `autoDetectLocal` | `true` | Probe `127.0.0.1:6185` on startup |
 | `astrbotDataDir` | empty | AstrBot data dir (default `~/.astrbot/data`), used to read compatible plugin databases |
-| `ingestPort` | `5320` | Standalone loopback ingest port (where the companion AstrBot plugin connects) |
-| `scope` | `project` | Memory scope: `user` / `project` / `shared` |
+| `ingestPort` | `5320` | Standalone ingest port (where the companion AstrBot plugin connects) |
+| `ingestHost` | `127.0.0.1` | ingest listen address: `127.0.0.1` loopback only / `0.0.0.0` LAN (non-loopback sources need a token) |
+| `ingestToken` | empty | ingest access token; required for cross-machine use, auto-synced into the companion config |
+| `autoInstallCompanion` | `true` | Auto-deploy and configure the companion into the local AstrBot on startup |
+| `astrbotApiKey` | empty | AstrBot OpenAPI key (`abk_`, `plugin` scope) used to reload the companion automatically |
+| `scope` | `user` | Memory scope: `user` (personal palace) / `project` / `shared` |
 | `defaultKind` | `episode` | Default kind: `fact` / `preference` / `decision` / `episode` / `skill` |
 | `minConfidence` | `0.3` | Confidence floor; below this nothing is stored |
 | `redact` | `true` | Redact on ingest |
@@ -143,7 +144,8 @@ This plugin follows the [awesome-dsh-plugin](https://github.com/awesome-dsh-plug
 
 ## Security & limitations
 
-- Writes go over loopback only; the `ingest` and write endpoints accept loopback sources only, preventing arbitrary LAN/internet writes to the memory store.
+- `ingest` listens on `127.0.0.1` by default and accepts loopback sources only; once `ingestHost` is set to `0.0.0.0`, non-loopback requests must carry the `X-Bridge-Token` matching `ingestToken` (no token configured = always rejected). Panel write endpoints always accept loopback only.
+- Companion auto-deployment only writes its own plugin directory and config file (`astrbot_plugin_memory_bridge*`); it never deletes or modifies other AstrBot plugins or data.
 - Redaction on ingest: strips `sk-` keys, Bearer tokens, GitHub tokens, AWS keys, PEM private keys, mainland-China mobile numbers and 18-digit ID numbers.
 - AstrBot messages are untrusted input; the bridge only converts and stores text — it never concatenates into shell / SQL / URLs.
 - Retrieval quality depends on dsh-engram's own ingest & consolidation configuration; this plugin only feeds data in.
@@ -157,12 +159,13 @@ DSH-Astrbot-MemoryBridge/
 ├── lib/
 │   ├── config.js      # config defaults, validation & persistence
 │   ├── redact.js      # ingest redaction
-│   ├── astrbot-source.js  # AstrBot source (WS + local probing)
+│   ├── astrbot-source.js  # local AstrBot probing + ingest activity
 │   ├── bridge.js      # message→memory conversion + stats + orchestration
 │   ├── sink.js        # write to dsh-engram
-│   ├── compat.js      # compatibility registry + tracker
+│   ├── compat.js      # compatibility registry + read-only Self Learning import
+│   ├── companion-install.js  # companion auto-deploy / config / API reload
 │   ├── updater.js     # version detection & update
-│   └── http-api.js    # /api/memorybridge/* routes
+│   └── http-api.js    # /api/memorybridge/* routes (with token checks)
 ├── companion/astrbot_plugin_memory_bridge/  # companion AstrBot forwarder
 └── cordis.patch.yml   # bundle manifest
 ```

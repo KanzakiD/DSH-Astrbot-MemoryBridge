@@ -2,6 +2,23 @@
 
 本项目版本遵循：大版本整改 `x.0.0`、功能性更新 `1.x.0`、bug 修复等小改动 `1.1.x`。
 
+## [1.2.0] - 2026-12-22
+
+功能性更新。
+
+### 新增
+
+- **配套插件自动投放**：DSH 启动后自动探测本机 AstrBot 数据目录，把 `companion/astrbot_plugin_memory_bridge` 复制进 `<数据目录>/plugins/` 并写好 `<数据目录>/config/astrbot_plugin_memory_bridge_config.json`（`ingest_url` 自动指向桥接器）；关闭自动投放可用 `autoInstallCompanion: false`。
+- **自动重载配套插件**：配置 `astrbotApiKey`（AstrBot `abk_` API Key，需 `plugin` 权限）后，投放完成会调用 `POST /api/v1/plugins/reload` 自动重载；未配置时提示在 AstrBot 插件管理里点一次重载。
+- **跨机 / 云端 AstrBot 支持**：新增 `ingestHost`（`127.0.0.1` / `0.0.0.0`）与 `ingestToken`；非本机来源必须携带 `X-Bridge-Token`（常量时间比较），未设置令牌一律拒绝；`action` 写操作端点始终只接受本机来源。
+- **面板「配套 AstrBot 插件」区块**：显示安装 / 更新 / 配置状态、自动投放开关、「安装 · 修复配套插件」按钮，以及 `ingestHost` / `ingestToken` / `astrbotApiKey` 配置项。
+- 配套转发插件新增 `ingest_token` 配置并在推送时附带 `X-Bridge-Token` 头（版本 1.1.0）。
+
+### 改进
+
+- 面板回传的密钥打码占位符（`********`）不再覆盖已保存的真实令牌。
+- 中英文 README 同步新的 AstrBot 侧自动配置流程与配置表。
+
 ## [1.1.1] - 2026-12-22
 
 ### 修复
