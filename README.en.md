@@ -113,21 +113,40 @@ AstrBot (with companion forwarder) ──POST /api/memorybridge/ingest──▶ 
 
 ## Compatibility
 
-The companion AstrBot forwarder (or the bridge's own directory scan) detects memory-related plugins and by default **imports their memories automatically** (`autoImportCompat: true`, incremental: imported source IDs are recorded so only new items are imported, once per plugin per session). The "Compatible plugins" card shows detection and import results; you can also click "Import memories" to top up manually (already-imported items are skipped). All imports are **read-only** against the original database.
+The companion AstrBot forwarder (or the bridge's own directory scan) detects memory-related plugins and by default **imports their memories automatically**:
 
-| Plugin | Repo | Status | Import source | Memory overlap |
-| --- | --- | --- | --- | --- |
-| Self Learning | [NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ detection + auto/manual import | `memories` table in `messages.db` | ⚠️ Possible overlap: its `memories` share the same source (the same conversations) as memories written by the bridge from the AstrBot message stream; dsh-engram merges near-duplicates and defers contradictions for adjudication — import selectively |
-| Bilibili AI Bot (bilibili_ai_bot) | [chenluQwQ/astrbot_plugin_bilibili_ai_bot](https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot) | ✅ detection + auto/manual import | `memories` table in `bilibot.sqlite3` + `permanent_memory.json` (`memory.json` fallback) | ⚠️ Possible overlap: watched videos, chats and user-profile summaries share the same source as memories from the message stream; skips `privacy=1` (marked sensitive, never leaves the plugin) and expired items. Mapping: `chat/video/dynamic/bangumi/live → episode`, `user_summary/self → fact`, `importance` 1-10 normalised to 0-1 |
+- `autoImportCompat: true`: import on detection, **incrementally de-duplicated** by source ID (only new items; once per plugin per session)
+- the "Compatible plugins" card shows detection and import results; you can also click "Import memories" to top up manually (already-imported items are skipped)
+- all imports are **read-only** against the original database
 
-**Do memories overlap or conflict?** There is no hard conflict/overwrite: dsh-engram writes with four dispositions `accept` / `merge` (near-duplicate → reinforce) / `defer` (suspected contradiction → edge, awaits adjudication) / `drop`. Same-source conversations may still leave near-duplicates, which is why import is **incremental and selectable** — you decide whether to keep auto-import on, and which plugins to import from.
+### Supported plugins
+
+| Plugin | Status | Import source |
+| --- | --- | --- |
+| **Self Learning**<br>[NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ detection + auto/manual import | `memories` table in `messages.db` |
+| **Bilibili AI Bot (bilibili_ai_bot)**<br>[chenluQwQ/astrbot_plugin_bilibili_ai_bot](https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot) | ✅ detection + auto/manual import | `memories` table in `bilibot.sqlite3` + `permanent_memory.json` (`memory.json` fallback) |
+
+### Memory-overlap notes
+
+**Self Learning**
+
+- ⚠️ Possible overlap: its `memories` share the same source (the same conversations) as memories written by the bridge from the AstrBot message stream.
+- dsh-engram merges near-duplicates and defers contradictions for adjudication — import as needed.
+
+**Bilibili AI Bot (bilibili_ai_bot)**
+
+- ⚠️ Possible overlap: watched videos, chats and user-profile summaries share the same source as memories written from the message stream.
+- Field mapping: `chat / video / dynamic / bangumi / live` → `episode`; `user_summary / self` → `fact`; `importance` 1-10 normalised to 0-1.
+- Skipped: `privacy=1` (marked "sensitive, never leaves the plugin"), expired items, very short texts.
+
+**Do memories overlap or conflict?** There is no hard conflict/overwrite: dsh-engram writes with four dispositions `accept` / `merge` (near-duplicate → reinforce) / `defer` (suspected contradiction → edge, awaits adjudication) / `drop`. Same-source conversations may still leave near-duplicates, so import is **incremental and toggleable**: by default new items are imported on detection, or turn off `autoImportCompat` to import manually on demand.
 
 > [!IMPORTANT]
 > Maintenance rule: every new compatible plugin, or every functional addition, must update:
 > 1. `COMPAT_REGISTRY` in `lib/compat.js` and in `companion/astrbot_plugin_memory_bridge/main.py`;
-> 2. **every new compatible plugin must state whether its memories overlap** (`memoryOverlap` field + the "Memory overlap" column above);
+> 2. **every new compatible plugin must state whether its memories overlap** (`memoryOverlap` field + the "Memory-overlap notes" subsection above);
 > 3. **every compatible plugin must support auto-import + manual top-up** (`importable` + a read-only reader returning `sourceId` for incremental dedup + the panel import button);
-> 4. the "Compatibility" list in this README (and `README.md`);
+> 4. the "Supported plugins" and "Memory-overlap notes" sections in this README (and `README.md`);
 > 5. the matching entry in `CHANGELOG.md`.
 
 ## Version updates
