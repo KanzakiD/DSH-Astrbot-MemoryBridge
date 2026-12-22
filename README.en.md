@@ -162,7 +162,8 @@ The companion AstrBot forwarder (or the bridge's own directory scan) detects mem
 
 - Detection defaults to the China mirror `registry.npmmirror.com` (faster in China), switchable to GitHub Releases or the official npm registry.
 - The panel prompts when a new version is found; you can update manually or enable auto update.
-- Auto update requires the `dsh` command; when unavailable the panel shows a copyable update command and a link to the repository.
+- Updates locate DSH's bundled CLI automatically (`resources/runtime/cli/bin/dsh`), install via `github:KanzakiD/DSH-Astrbot-MemoryBridge#v<tag>` with the current `--profile`, and take effect after restarting DSH; if the CLI cannot be found the panel shows a copyable command.
+- For local link installs (`link:` / `file:`): up-to-date source shows "no download needed, reload DSH"; stale source asks you to update the local checkout (e.g. `git pull`) first.
 
 ## Listing
 

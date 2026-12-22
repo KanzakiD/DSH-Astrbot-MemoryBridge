@@ -162,7 +162,8 @@ AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──�
 
 - 检测源默认国内镜像 `registry.npmmirror.com`（国内网络更快），可在面板切换 `GitHub Release` 或官方 npm。
 - 检测到新版本后面板会提示；可「手动更新」，也可开启「自动更新」。
-- 自动更新依赖 `dsh` 命令可用；若环境未提供，面板会给出可复制的更新命令与仓库链接，改由手动执行。
+- 更新时自动定位 DSH 自带 CLI（`resources/runtime/cli/bin/dsh`），以 `github:KanzakiD/DSH-Astrbot-MemoryBridge#v<tag>` 源码方式安装并带上当前 `--profile`，完成后重启 DSH 生效；找不到 CLI 时面板给出可复制命令。
+- 若当前是本地链接安装（`link:` / `file:`）：源码已是最新则提示「无需下载，重载 DSH 即可」；落后则提示先更新本地源码（如 `git pull`）。
 
 ## 收录
 

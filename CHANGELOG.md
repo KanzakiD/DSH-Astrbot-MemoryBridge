@@ -2,6 +2,16 @@
 
 本项目版本遵循：大版本整改 `x.0.0`、功能性更新 `1.x.0`、bug 修复等小改动 `1.1.x`。
 
+## [1.4.1] - 2026-12-22
+
+### 修复
+
+- 面板「更新」按钮点击无效（报「未找到 dsh 命令」）：
+  - `dsh` 不在 PATH 时自动定位 DSH 桌面应用自带 CLI（`<安装目录>/resources/runtime/cli/bin/dsh.cmd`，也覆盖 runtime node 与 Windows 常见安装目录），并处理 Windows 下 `.cmd` 需经 shell 执行的问题（Node 22 直接 `execFile` 会 `EINVAL`）。
+  - 更新命令改为 `github:KanzakiD/DSH-Astrbot-MemoryBridge#v<tag>` 源码方式（npm 包未发布时也能更新），并自动带上当前 `--profile`。
+  - 识别本地链接安装（`link:` / `file:`）：源码已是最新时提示「无需下载，重载 DSH 即可生效」；落后时提示先更新本地源码或给出可复制命令。
+  - 失败提示直接包含可复制的手动命令。
+
 ## [1.4.0] - 2026-12-22
 
 功能性更新。
