@@ -46,17 +46,13 @@ Listen to AstrBot (local / cloud) in real time, convert messages into memory ent
 
 ### Install the bridge (DSH plugin)
 
-Prefer the DSH plugin center / market, or the CLI:
-
-```sh
-dsh plugin add dsh-astrbot-memorybridge
-```
-
-From source:
+Install from the GitHub source (currently available):
 
 ```sh
 dsh plugin add github:KanzakiD/DSH-Astrbot-MemoryBridge
 ```
+
+> Once the npm package (`dsh-astrbot-memorybridge`) is published, `dsh plugin add dsh-astrbot-memorybridge` or the plugin market will work as well; see [Listing](#listing).
 
 After installation, confirm the "Memory Palace Bridge" sidebar entry appears in the plugin center.
 
@@ -82,7 +78,7 @@ Everything is editable from the panel ("Connection" / "Memory settings" / "Updat
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `sourceMode` | `auto` | Listen mode: `auto` (local first) / `local` / `cloud` / `off` |
-| `astrbotWsUrl` | empty | WebSocket URL of the cloud AstrBot (used in `cloud` mode) |
+| `astrbotWsUrl` | empty | Reserved (unused in the current version; messages are pushed by the companion via `ingest`) |
 | `astrbotToken` | empty | Token for the AstrBot event channel (optional) |
 | `astrbotHttpBase` | empty | AstrBot OpenAPI base, for probing/status (auto-derived when empty) |
 | `autoDetectLocal` | `true` | Probe `127.0.0.1:6185` on startup |
@@ -141,6 +137,9 @@ The companion AstrBot forwarder scans the AstrBot plugin directory after connect
 ## Listing
 
 This plugin follows the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) inclusion rules: it declares a `dsh.bundle` manifest, installs via `dsh plugin add`, contains real code and carries the `dsh-plugin` topic.
+
+- **Listing status**: inclusion PR pending (awesome requires the repo to be at least 1 day old; created 2026-12-22, so the PR will be filed once eligible).
+- **npm package**: `dsh-astrbot-memorybridge` (pending publication; install from the GitHub source above until then).
 
 ## Security & limitations
 

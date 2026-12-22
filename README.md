@@ -46,17 +46,13 @@
 
 ### 安装桥接器（DSH 插件）
 
-优先通过 DSH 插件中心 / 市场安装，或命令行：
-
-```sh
-dsh plugin add dsh-astrbot-memorybridge
-```
-
-从源码安装：
+从 GitHub 源码安装（当前可用方式）：
 
 ```sh
 dsh plugin add github:KanzakiD/DSH-Astrbot-MemoryBridge
 ```
+
+> npm 包（`dsh-astrbot-memorybridge`）发布后，也可直接用 `dsh plugin add dsh-astrbot-memorybridge` 或在插件市场安装；收录信息见[收录](#收录)。
 
 安装后确认插件中心出现「记忆宫殿桥接器」侧栏入口。
 
@@ -82,7 +78,7 @@ DSH 装上本插件后，启动时会自动完成以下动作（面板「连接�
 | 配置项 | 默认值 | 作用 |
 | --- | --- | --- |
 | `sourceMode` | `auto` | 监听模式：`auto` 优先本机 / `local` / `cloud` / `off` |
-| `astrbotWsUrl` | 空 | 云端 AstrBot 的 WebSocket 地址（`cloud` 模式时使用） |
+| `astrbotWsUrl` | 空 | 保留字段（当前版本未使用；消息由配套插件经 `ingest` 推送） |
 | `astrbotToken` | 空 | AstrBot 消息事件通道令牌（可选） |
 | `astrbotHttpBase` | 空 | AstrBot OpenAPI 基址，用于探测/状态（留空自动推导） |
 | `autoDetectLocal` | `true` | 启动时优先探测本机 `127.0.0.1:6185` |
@@ -141,6 +137,9 @@ AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──�
 ## 收录
 
 本插件遵循 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 收录规范：声明 `dsh.bundle` manifest、可用 `dsh plugin add` 安装、仓库含真实代码并加 `dsh-plugin` topic。
+
+- **收录状态**：待提交收录 PR（awesome 要求仓库创建满 1 天，本仓库创建于 2026-12-22，满期后提交）。
+- **npm 包**：`dsh-astrbot-memorybridge`（待发布；发布前请用上方 GitHub 源码方式安装）。
 
 ## 安全与限制
 
