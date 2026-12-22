@@ -25,6 +25,13 @@ COMPAT_REGISTRY = [
         "desc": "AstrBot 的 B 站 AI 角色插件：自己逛 B 站、回评论/私信、发动态，并维护看视频与聊天记忆",
         "keys": ["astrbot_plugin_bilibili_ai_bot", "bilibili_ai_bot"],
     },
+    {
+        "id": "astrbot_plugin_livingmemory",
+        "name": "LivingMemory（长期记忆）",
+        "repo": "https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory",
+        "desc": "AstrBot 长期记忆插件：把对话总结成带生命周期的记忆，支持语义召回、知识图谱与记忆管理面板",
+        "keys": ["astrbot_plugin_livingmemory", "livingmemory"],
+    },
 ]
 
 COMPAT_REPORT_INTERVAL = 60  # 秒

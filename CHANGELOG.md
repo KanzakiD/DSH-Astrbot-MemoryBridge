@@ -2,6 +2,19 @@
 
 本项目版本遵循：大版本整改 `x.0.0`、功能性更新 `1.x.0`、bug 修复等小改动 `1.1.x`。
 
+## [1.4.0] - 2026-12-22
+
+功能性更新。
+
+### 新增
+
+- **兼容 LivingMemory（`astrbot_plugin_livingmemory`）**：检测 + 自动/手动导入。只读读取 `livingmemory.db` 的 `documents` 表（`text` + `metadata` JSON）；只取 `status=active`，跳过 `archived` 与被取代（`superseded_by`）条目；原子表 `memory_atoms` 不重复导入。映射：`memory_type` → `fact / preference / decision / skill / episode`（未标注时按 `atom_types` 推断），`importance` 本身 0-1 直接沿用，正文加 `[LivingMemory] ` 前缀。
+- 配套转发插件 `COMPAT_REGISTRY` 同步新增 LivingMemory（配套版本 1.3.0）。
+
+### 文档
+
+- README / README.en：支持列表与记忆重叠说明新增 LivingMemory。
+
 ## [1.3.2] - 2026-12-22
 
 ### 修复

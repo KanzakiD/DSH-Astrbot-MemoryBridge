@@ -119,6 +119,7 @@ AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──�
 | --- | --- | --- |
 | **Self Learning（自主学习）**<br>[NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ 检测 + 自动/手动导入 | `messages.db` 的 `memories` 表 |
 | **B站 AI Bot（bilibili_ai_bot）**<br>[chenluQwQ/astrbot_plugin_bilibili_ai_bot](https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot) | ✅ 检测 + 自动/手动导入 | `bilibot.sqlite3` 的 `memories` 表 + `permanent_memory.json`（`memory.json` 兜底） |
+| **LivingMemory（长期记忆）**<br>[lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory) | ✅ 检测 + 自动/手动导入 | `livingmemory.db` 的 `documents` 表（`text` + `metadata`） |
 
 ### 工作方式
 
@@ -140,6 +141,12 @@ AstrBot（内置配套转发插件） ──POST /api/memorybridge/ingest──�
 - ⚠️ 有重叠可能：看过的视频、聊过的天、用户画像摘要与桥接器从消息流写入的记忆同源。
 - 字段映射：`chat / video / dynamic / bangumi / live` → `episode`；`user_summary / self` → `fact`；`importance` 1-10 归一到 0-1。
 - 跳过项：`privacy=1`（插件标注「敏感不出域」）、已过期条目、过短文本。
+
+**LivingMemory（长期记忆）**
+
+- ⚠️ 有重叠可能：其 `documents`（对话总结出的长期记忆）与桥接器从 AstrBot 消息流写入的记忆同源（同一批对话）。
+- 只导入 `status=active` 的文档，跳过已归档（`archived`）与被取代（`superseded_by`）的条目；原子表 `memory_atoms` 是同一批记忆的细分，不重复导入。
+- 字段映射：`memory_type` → `fact / preference / decision / skill / episode`（未标注时按 `atom_types` 推断，默认 `episode`）；`importance` 本身为 0-1，直接沿用。
 
 **记忆会重叠冲突吗？** 不会硬冲突/覆盖：dsh-engram 写入有四态 `accept`(新) / `merge`(近重复→合并强化) / `defer`(疑似矛盾→建边待你裁决) / `drop`(低熵)。同源消息可能产生「近重复」，所以导入做成**增量去重 + 可关闭**：默认检测到即导入新增条目，也可以关掉 `autoImportCompat`，改为按需点「导入记忆」手动补导。
 

@@ -119,6 +119,7 @@ AstrBot (with companion forwarder) ──POST /api/memorybridge/ingest──▶ 
 | --- | --- | --- |
 | **Self Learning**<br>[NickCharlie/astrbot_plugin_self_learning](https://github.com/NickCharlie/astrbot_plugin_self_learning) | ✅ detection + auto/manual import | `memories` table in `messages.db` |
 | **Bilibili AI Bot (bilibili_ai_bot)**<br>[chenluQwQ/astrbot_plugin_bilibili_ai_bot](https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot) | ✅ detection + auto/manual import | `memories` table in `bilibot.sqlite3` + `permanent_memory.json` (`memory.json` fallback) |
+| **LivingMemory**<br>[lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory) | ✅ detection + auto/manual import | `documents` table (`text` + `metadata`) in `livingmemory.db` |
 
 ### How it works
 
@@ -140,6 +141,12 @@ The companion AstrBot forwarder (or the bridge's own directory scan) detects mem
 - ⚠️ Possible overlap: watched videos, chats and user-profile summaries share the same source as memories written from the message stream.
 - Field mapping: `chat / video / dynamic / bangumi / live` → `episode`; `user_summary / self` → `fact`; `importance` 1-10 normalised to 0-1.
 - Skipped: `privacy=1` (marked "sensitive, never leaves the plugin"), expired items, very short texts.
+
+**LivingMemory**
+
+- ⚠️ Possible overlap: its `documents` (long-term memories summarised from conversations) share the same source as memories written from the message stream.
+- Imports only `status=active` documents, skipping archived and superseded (`superseded_by`) items; the `memory_atoms` atom table is a finer breakdown of the same memories and is not imported again.
+- Field mapping: `memory_type` → `fact / preference / decision / skill / episode` (inferred from `atom_types` when absent, default `episode`); `importance` is already 0-1 and used as-is.
 
 **Do memories overlap or conflict?** There is no hard conflict/overwrite: dsh-engram writes with four dispositions `accept` / `merge` (near-duplicate → reinforce) / `defer` (suspected contradiction → edge, awaits adjudication) / `drop`. Same-source conversations may still leave near-duplicates, so import is **incremental and toggleable**: by default new items are imported on detection, or turn off `autoImportCompat` to import manually on demand.
 
