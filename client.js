@@ -17,7 +17,8 @@ window.__ModuleLoader__.load({
       token: '通道令牌', tokenHint: '可选；AstrBot 消息事件通道需要鉴权时填写', testConnection: '测试写入', testDone: '已尝试写入一条测试记忆',
       stats: '桥接统计', received: '已接收', written: '已写入', failed: '写入失败', lastAt: '最近活动',
       recent: '最近消息', noRecent: '暂无消息', empty: '（空）', clearRecent: '清空',
-      compat: '兼容插件', compatHint: '检测 AstrBot 里的记忆相关插件；可按需自选导入哪些插件的记忆到记忆宫殿',
+      compat: '兼容插件', compatHint: '检测 AstrBot 里的记忆相关插件；检测到后自动导入记忆（增量去重，可关闭），也可手动补导',
+      autoImportCompat: '检测到后自动导入', autoTag: '自动导入', skippedHint: '跳过已导入',
       detected: '已检测到', supported: '支持列表',
       compatNone: '暂未检测到（需安装配套转发插件，且目标插件已装入 AstrBot）',
       notDetected: '未检测到', memoryOverlap: '记忆重叠', importMemories: '导入记忆', importedCount: '已导入',
@@ -51,7 +52,8 @@ window.__ModuleLoader__.load({
       token: 'Channel token', tokenHint: 'Optional; set when the AstrBot event channel requires auth', testConnection: 'Test write', testDone: 'A test memory write was attempted',
       stats: 'Bridge stats', received: 'Received', written: 'Written', failed: 'Failed', lastAt: 'Last activity',
       recent: 'Recent messages', noRecent: 'No messages yet', empty: '(empty)', clearRecent: 'Clear',
-      compat: 'Compatible plugins', compatHint: 'Detect memory-related AstrBot plugins; choose which plugins to import memories from',
+      compat: 'Compatible plugins', compatHint: 'Detect memory-related AstrBot plugins; their memories are imported automatically once detected (incremental, toggleable), and you can also import manually',
+      autoImportCompat: 'Auto-import on detection', autoTag: 'auto-import', skippedHint: 'skipped already imported',
       detected: 'Detected', supported: 'Supported',
       compatNone: 'None detected yet (install the companion plugin and load the target plugin in AstrBot)',
       notDetected: 'Not detected', memoryOverlap: 'Memory overlap', importMemories: 'Import memories', importedCount: 'Imported',
@@ -266,9 +268,13 @@ window.__ModuleLoader__.load({
                 h('span', { style: S.msgText }, m.text || t('empty')),
                 h('span', { style: S.msgTime }, clock(m.at)))))
               : h('div', { style: S.note('info') }, t('noRecent'))),
-          // ── 兼容插件（自选导入）──
+          // ── 兼容插件（检测到自动导入 + 手动补导）──
           h('div', { style: S.card },
-            h('div', { style: S.sectionHead }, h('span', { style: S.sectionTitle }, t('compat'))),
+            h('div', { style: S.sectionHead },
+              h('span', { style: S.sectionTitle }, t('compat')),
+              h('label', { style: S.toggle, title: t('compatHint') },
+                h('input', { type: 'checkbox', checked: cfg.autoImportCompat !== false, onChange: (e) => { const v = e.target.checked; set('autoImportCompat', v); act('setConfig', { config: { ...cfg, autoImportCompat: v } }); }, style: { accentColor: C.brand, width: 16, height: 16 } }),
+                h('span', { style: { fontWeight: 550, color: C.text } }, t('autoImportCompat')))),
             h('div', { style: S.sectionHint }, t('compatHint')),
             ((s?.compatRegistry && s.compatRegistry.length)
               ? s.compatRegistry.map((r, i) => {
@@ -282,7 +288,7 @@ window.__ModuleLoader__.load({
                       r.repo ? h('a', { href: r.repo, target: '_blank', rel: 'noopener noreferrer', style: { fontSize: 12, color: C.brand, textDecoration: 'none' } }, '↗') : null,
                       (hit && r.importable) ? h('button', { type: 'button', disabled: Boolean(busy), style: { ...S.btn('primary', Boolean(busy)), marginLeft: 'auto', padding: '4px 10px', fontSize: 12 }, onClick: () => act('compatImport', { pluginId: r.id }) }, t('importMemories')) : null),
                     r.memoryOverlap ? h('div', { style: { marginTop: 4, fontSize: 12, color: C.muted, lineHeight: 1.5 } }, `${t('memoryOverlap')}：${r.memoryOverlap}`) : null,
-                    imp ? h('div', { style: { marginTop: 4, fontSize: 12, color: C.sub } }, `${t('importedCount')} ${imp.imported} 条（共 ${imp.total || 0} 条${imp.failed ? `，失败 ${imp.failed}` : ''}）· ${clock(imp.at)}`) : null);
+                    imp ? h('div', { style: { marginTop: 4, fontSize: 12, color: C.sub } }, `${t('importedCount')} ${imp.imported} 条（共 ${imp.total || 0} 条${imp.failed ? `，失败 ${imp.failed}` : ''}${imp.skipped ? `，${t('skippedHint')} ${imp.skipped}` : ''}）· ${imp.auto ? `${t('autoTag')} · ` : ''}${clock(imp.at)}`) : null);
                 })
               : h('div', { style: S.note('info') }, t('compatNone')))),
           // ── 记忆设置 ──

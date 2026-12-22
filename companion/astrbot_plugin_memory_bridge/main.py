@@ -18,6 +18,13 @@ COMPAT_REGISTRY = [
         "desc": "AstrBot 群聊自主学习插件：表达风格、群黑话、社交关系、长期记忆与知识图谱",
         "keys": ["astrbot_plugin_self_learning", "self_learning"],
     },
+    {
+        "id": "astrbot_plugin_bilibili_ai_bot",
+        "name": "B站 AI Bot（bilibili_ai_bot）",
+        "repo": "https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot",
+        "desc": "AstrBot 的 B 站 AI 角色插件：自己逛 B 站、回评论/私信、发动态，并维护看视频与聊天记忆",
+        "keys": ["astrbot_plugin_bilibili_ai_bot", "bilibili_ai_bot"],
+    },
 ]
 
 COMPAT_REPORT_INTERVAL = 60  # 秒

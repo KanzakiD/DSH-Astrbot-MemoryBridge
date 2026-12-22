@@ -2,6 +2,21 @@
 
 本项目版本遵循：大版本整改 `x.0.0`、功能性更新 `1.x.0`、bug 修复等小改动 `1.1.x`。
 
+## [1.3.0] - 2026-12-22
+
+功能性更新。
+
+### 新增
+
+- **兼容 B站 AI Bot（`astrbot_plugin_bilibili_ai_bot`）**：检测 + 记忆导入。只读读取 `bilibot.sqlite3` 的 `memories` 表与 `permanent_memory.json`（无 sqlite 时回退 `memory.json`）；跳过 `privacy=1`（敏感不出域）与已过期条目；映射 `chat/video/dynamic/bangumi/live → episode`、`user_summary/self → fact`，`importance` 1-10 归一为 0-1。
+- **检测到兼容插件后自动导入**（`autoImportCompat`，默认开启）：桥接器检测到可导入的兼容插件即自动导入其记忆；按来源 ID 增量去重（状态存 `compat-imported.json`），只导新增、不重复灌入；每个插件每次会话只触发一次。面板「兼容插件」卡片新增开关，可随时关闭改为纯手动。
+- **手动补导保持增量**：点「导入记忆」同样跳过已导入项；导入结果显示跳过条数与「自动导入」标记。
+
+### 文档
+
+- README / README.en：兼容支持列表新增 B站 AI Bot 行（导入源 + 记忆重叠说明）；维护约定更新为「自动导入 + 手动补导」；配置表新增 `autoImportCompat`。
+- 配套转发插件 `COMPAT_REGISTRY` 同步新增 B站 AI Bot（配套版本 1.2.0）。
+
 ## [1.2.0] - 2026-12-22
 
 功能性更新。

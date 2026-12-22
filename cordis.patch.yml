@@ -18,6 +18,7 @@
         ingestToken: ''           # ingest 访问令牌：非本机来源必须携带，跨机部署时必填
         autoInstallCompanion: true # 启动时自动把配套插件投放并配置到本机 AstrBot
         astrbotApiKey: ''         # AstrBot OpenAPI Key（abk_，plugin 权限）：投放后自动重载配套插件
+        autoImportCompat: true    # 检测到可导入的兼容插件后自动导入其记忆（增量去重；false=仅手动）
         # ── 桥接（消息 → 记忆）──
         scope: user               # 记忆落库 scope：user=私人宫殿 | project=项目宫殿 | shared=共享暂存区
         defaultKind: episode      # 默认 kind：fact | preference | decision | episode | skill
